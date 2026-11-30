@@ -1,0 +1,8 @@
+FICTIONAL MEDICAL BILL
+Matter: PI-1042
+Patient: Jordan Ellis
+Provider: Harbor Physical Therapy
+Treatment date: 2026-10-12
+Amount: $325.00
+Description: Therapy session after a fictional vehicle incident.
+All names and details are fictional.

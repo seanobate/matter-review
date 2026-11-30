@@ -1,0 +1,8 @@
+FICTIONAL MEDICAL BILL
+Matter: PI-1042
+Patient: Jordan Ellis
+Provider: Harbor Physical Therapy
+Treatment date: 2026-10-19
+Amount: $425.00
+Description: Record to compare against the earlier fictional bill.
+All names and details are fictional.
