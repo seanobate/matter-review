@@ -10,10 +10,12 @@ The checks use fictional documents. The browser run used Node.js and Apple Found
 | FR08 and NFR03–05 human authority | Approve the first treatment date. Check the second bill before acting on it. Confirm the matter before approving an ambiguous record. | The approved value entered the record. A different pending value stayed in the workbench until a human acted. |
 | FR09 follow-up | Escalate the second bill's date, add an owner and note, complete the task, and reload. | The completed task and note survived the reload. |
 | FR10 AI behavior and failure | Use modeled responses with missing sources, mismatched values, unsupported fields, invalid JSON, and an unavailable model. Run the live incomplete-bill fixture. | Invalid candidates were dropped and failures stopped extraction. The live model found the amount and supplied no provider or treatment date. |
-| NFR01–02 privacy and access | Check fictional fixtures and confirm the local server binds to loopback. Inspect the private Site gate. | Test data is fictional. Local access is single-user and browser-local. Hosted access uses the owner's sign-in. |
+| NFR01–02 privacy and access | Check fictional fixtures and confirm the local server binds to loopback. Open the public GitHub Pages demo without authentication. | Test data is fictional. The public demo opened directly and stored its own reviews in the test browser. |
 | NFR06–08 usability and fallback | Run Rules mode and exercise the two fictional bills in on-device AI mode. Reload the completed follow-up. | The source quote highlighted correctly. Model results remained pending until a reviewer acted. The completed follow-up persisted. A formal latency study remains open. |
 | NFR09–10 backup and audit | Test a valid older backup, duplicate IDs, and invalid source or task references. Inspect the human review history. | A compatible backup passed validation. Invalid backups were rejected. History records who, when, and the action. |
 
 Run all 12 automated checks with `node --test tests/*.test.mjs`. The [README](../README.md) gives the browser workflow and commands for repeating it.
 
 [On-device browser evidence](evidence/matter-review-on-device-demo.jpg) shows the second fictional bill, an escalated discrepancy, and a completed follow-up after reload.
+
+The [public browser demo](https://seanobate.github.io/matter-review/) also passed source highlighting, approval, discrepancy detection, escalation, and persistence after reload. It uses Rules mode.
