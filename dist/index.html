@@ -1,15 +1,241 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Matter Review</title>
-<style>
-[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#192639;font:16px/1.5 Inter,Arial,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid #ccd4df;border-radius:7px;padding:9px 15px;background:white;color:#24364c}button:hover{background:#eaf0f8}button.primary{background:#224ec6;border-color:#224ec6;color:white}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #7197ff;outline-offset:2px}header{background:#14263e;color:white;padding:23px 4%;display:flex;justify-content:space-between;align-items:center}header strong{font-size:22px}header span{color:#bdcde1;font-size:14px}main{max-width:1440px;margin:auto;padding:28px 4%}h1{font-size:30px;letter-spacing:-1px;margin:0}h2{font-size:19px;margin:0 0 16px}p{margin:5px 0 20px;color:#58677c}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}.grid{display:grid;grid-template-columns:1fr 1.15fr;gap:22px}.panel{background:white;border:1px solid #dde3eb;border-radius:12px;padding:24px}.wide{grid-column:1/-1}label{display:block;font-weight:600;font-size:14px;margin:12px 0 7px}input,select,textarea{width:100%;border:1px solid #bfcbd9;border-radius:6px;padding:10px;background:white;color:#192639}textarea{min-height:300px;resize:vertical;font-family:ui-monospace,monospace;font-size:14px;line-height:1.7}select{min-height:44px}.muted{font-size:14px;color:#64748b}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.notice{background:#edf2ff;border:1px solid #c7d6ff;border-radius:8px;padding:12px 16px;font-size:14px;margin-bottom:24px}.fact{border-top:1px solid #e1e6ed;padding:18px 0}.fact:first-child{border-top:0}.fact-head{display:flex;justify-content:space-between;gap:12px}.badge{display:inline-block;border-radius:5px;background:#eef1f5;padding:3px 8px;font-size:13px;color:#435369}.Approved,.Corrected{background:#e3f4eb;color:#1e6843}.Escalated{background:#fff0da;color:#86500b}.Rejected{background:#fce8e8;color:#963d3d}.source{display:block;margin:9px 0;border:0;border-left:3px solid #8da7d9;border-radius:0;background:#f4f7fc;text-align:left;width:100%;font-size:14px;color:#455570}.alert{background:#fff4df;color:#77500c;padding:10px;border-radius:6px;margin:10px 0;font-size:14px}.empty{padding:50px 20px;text-align:center;color:#607086}table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;padding:12px 8px;border-bottom:1px solid #e5e9ef}th{color:#58677c}#message:not(:empty){margin:0 0 16px;padding:10px 14px;background:#e6eeff;border-radius:7px;}#message{font-size:14px;color:#274b7b}.scroll{overflow:auto}details{margin-top:20px}summary{cursor:pointer;font-weight:600}.small{font-size:14px}.topline{display:flex;justify-content:space-between;align-items:center}.count{font-size:14px;color:#64748b}@media(max-width:850px){.grid{grid-template-columns:1fr}.toolbar{align-items:flex-start;flex-direction:column}main{padding:22px 16px}.panel{padding:18px}header{padding:18px}header span{max-width:145px;text-align:right}}
-@media print{header,.toolbar button,#file,#backup,#remove,button,.notice,#remove-confirm{display:none!important}main{padding:0}.grid{display:block}.panel{border:0;padding:12px 0;break-inside:avoid}textarea{min-height:220px}.fact{break-inside:avoid}details{display:block}.scroll{overflow:visible}input,select{border:0;padding:3px}body{background:white;color:black}}
-</style>
-<header><strong>Matter Review</strong><span>CEN 4010</span></header>
-<main><div class="toolbar"><div><h1>Incoming document review</h1><p>Review incoming documents for an existing matter.</p></div><div class="actions"><button id="export">Export backup</button><button id="print">Print review</button></div></div>
-<div class="notice">Course prototype · Use fictional documents. Reviews are stored in this browser.</div>
-<div id="message" role="status" aria-live="polite"></div><div class="grid"><section class="panel"><h2>Document workspace</h2><label for="matter">Existing matter</label><select id="matter"><option value="PI-1042">PI-1042 · Jordan Ellis</option><option value="PI-1086">PI-1086 · Morgan Reed</option></select><label for="reviewer">Reviewer name</label><input id="reviewer" value="Demo Reviewer" maxlength="100"><div class="actions"><button id="sample">Load fictional bill</button><button id="conflict">Load conflict example</button></div><label for="file">Upload a text document</label><input type="file" id="file" accept=".txt,text/plain"><div class="muted">TXT files up to 1 MB. You can also paste text below.</div><label for="filename">Document name</label><input id="filename" maxlength="160" placeholder="Pasted document"><label for="origin">Received from</label><input id="origin" maxlength="200" placeholder="Fictional provider or email"><label for="document">Original document text</label><textarea id="document" spellcheck="false" placeholder="Paste a fictional medical bill, medical record, or insurance letter..."></textarea><div id="mode-options" hidden><label for="engine">Extraction mode</label><select id="engine"><option value="rules">Rules</option><option value="ai">On-device AI</option></select><label id="ai-consent" hidden><input id="fictional" type="checkbox" style="width:auto"> I confirm this document is fictional.</label></div><label for="category">Document category</label><select id="category"><option>Other</option><option>Medical Bill</option><option>Medical Record</option><option>Insurance Correspondence</option><option>Client Communication</option></select><div class="actions"><button class="primary" id="analyze">Analyze document</button><button id="clear">New review</button></div></section>
-<section class="panel"><div class="topline"><h2>Suggested details</h2><span id="count" class="count"></span></div><div id="metadata" class="muted"></div><div id="warnings"></div><div id="facts"></div></section>
-<section class="panel wide"><h2>Saved documents</h2><details><summary>Restore an exported backup</summary><p class="small">Imports new document IDs. Existing reviews are kept.</p><label for="backup">Matter Review JSON backup</label><input id="backup" type="file" accept=".json,application/json"></details><label for="search">Find a document in this matter</label><input id="search" type="search" placeholder="Search document text or category"><div id="library" class="scroll"></div></section>
-<section class="panel wide"><h2>Follow-up queue</h2><p class="small">Assign flagged details and record when they are resolved.</p><div id="tasks"></div></section>
-<section class="panel wide"><h2>Approved matter record</h2><p class="small">Approved and corrected details for the selected matter.</p><div id="record" class="scroll"></div><details><summary>Remove this browser workspace</summary><p class="small">Export a backup first if you need to keep your reviews. Type REMOVE to clear saved documents and review history from this browser.</p><label for="remove-confirm">Confirmation</label><input id="remove-confirm" autocomplete="off"><button id="remove">Remove saved workspace</button></details><details><summary>Review history & follow-up</summary><div id="history" class="scroll"></div></details></section></div></main>
-<script type="module" src="app.js"></script></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A CEN 4010 prototype for source-linked review of fictional incoming documents.">
+  <title>Matter Review | CEN 4010</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #222a27;
+      --muted: #535e57;
+      --line: #ccd3c9;
+      --paper: #f8f9f6;
+      --accent: #245644;
+      --accent-hover: #184637;
+      --tint: #eaf0e9;
+      --focus: #146bc2;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; color: var(--ink); background: #fff; font: 1rem/1.5 system-ui, sans-serif; }
+    a { color: var(--accent); text-underline-offset: .17em; }
+    a:hover { color: var(--accent-hover); }
+    p { margin: 0 0 .8rem; }
+    .wrap { width: min(100% - 2.5rem, 70rem); margin-inline: auto; }
+    .masthead { border-bottom: 1px solid var(--line); }
+    .masthead .wrap, .footer .wrap { display: flex; align-items: center; justify-content: space-between; gap: .8rem 1.5rem; flex-wrap: wrap; }
+    .masthead .wrap { min-height: 3.9rem; padding-block: .6rem; }
+    .identity { display: flex; align-items: baseline; gap: .85rem; }
+    .identity strong { font-size: 1.12rem; }
+    .identity span, .masthead a, .footer { font-size: .9rem; }
+    .identity span, .muted, .small, .count { color: var(--muted); }
+    .nav { display: flex; flex-wrap: wrap; gap: .5rem 1.1rem; }
+    main { padding-block: 2rem 3rem; }
+    h1 { margin: 0 0 .4rem; font: 700 clamp(1.9rem, 4.5vw, 2.7rem)/1.14 Georgia, serif; }
+    h2 { margin: 0 0 .85rem; font-size: 1.13rem; }
+    .intro { color: var(--muted); margin-bottom: 1.35rem; }
+    .samples { background: var(--tint); border-left: 4px solid var(--accent); padding: 1rem 1.15rem; margin-bottom: 1rem; }
+    .samples h2 { margin-bottom: .25rem; }
+    .samples p { margin-bottom: .65rem; }
+    .samples .small { margin: .6rem 0 0; }
+    .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 1.25rem; align-items: start; }
+    .panel { min-width: 0; border: 1px solid var(--line); padding: 1.2rem; scroll-margin-top: 1rem; }
+    .panel.wide { grid-column: 1 / -1; }
+    .document-panel { background: var(--paper); }
+    .fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: .75rem; }
+    .fields > * { min-width: 0; }
+    label { display: block; font-size: .9rem; font-weight: 650; margin: .8rem 0 .32rem; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button, input, select, textarea { border: 1px solid #a9b5aa; border-radius: .22rem; background: #fff; }
+    button { cursor: pointer; font-size: .9rem; font-weight: 630; min-height: 2.4rem; padding: .4rem .72rem; }
+    button:hover { background: var(--tint); }
+    button.primary { color: #fff; border-color: var(--accent); background: var(--accent); }
+    button.primary:hover { background: var(--accent-hover); }
+    button:disabled { opacity: .6; cursor: wait; }
+    :is(a, button, input, select, textarea, summary):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    input, select, textarea { padding: .5rem .6rem; width: 100%; min-height: 2.55rem; }
+    input[type="checkbox"] { width: auto; min-height: auto; }
+    textarea { display: block; min-height: 16rem; resize: vertical; font: .9rem/1.55 ui-monospace, monospace; }
+    .small, .muted, .count { font-size: .875rem; }
+    .document-panel > .actions { margin-top: .9rem; }
+    .topline, .fact-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .3rem .8rem; }
+    .fact { border-top: 1px solid var(--line); padding: .85rem 0; }
+    #metadata:empty { display: none; }
+    #metadata { margin: -.35rem 0 .8rem; overflow-wrap: anywhere; }
+    .fact-head { margin-bottom: .45rem; }
+    .badge { background: #eef0ed; color: #374238; font-size: .8rem; padding: .16rem .42rem; border-radius: .2rem; }
+    .badge.Approved, .badge.Corrected { background: #e1f1e7; color: #175a35; }
+    .badge.Escalated { background: #fff0d7; color: #75470c; }
+    .badge.Rejected { background: #fae8e6; color: #852e26; }
+    .source { display: block; margin: .5rem 0; padding: .38rem .65rem; border: 0; border-left: 2px solid #8aa397; border-radius: 0; background: var(--paper); text-align: left; width: 100%; font-weight: 500; overflow-wrap: anywhere; }
+    .alert { background: #fff5e1; border-left: 3px solid #ac7623; color: #65420b; padding: .65rem .8rem; margin: .55rem 0; font-size: .9rem; }
+    .alert button { margin-left: 0; }
+    .alert > button.source:last-child { margin-bottom: 0; }
+    .empty { color: var(--muted); padding: .9rem 0 1.2rem; border-top: 1px solid var(--line); }
+    #message:not(:empty) { padding: .55rem .75rem; background: var(--paper); border-left: 3px solid var(--accent); margin-bottom: .9rem; }
+    .scroll { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+    th, td { text-align: left; padding: .55rem; border-bottom: 1px solid var(--line); }
+    th { background: var(--paper); }
+    details { margin: .85rem 0 0; }
+    details[open] > summary { margin-bottom: .5rem; }
+    summary { cursor: pointer; font-size: .9rem; font-weight: 650; }
+    .record-tools { margin-top: 1rem; }
+    .footer { border-top: 1px solid var(--line); color: var(--muted); }
+    .footer .wrap { padding-block: 1rem; }
+    @media (max-width: 48rem) {
+      .grid { grid-template-columns: minmax(0, 1fr); }
+      main { padding-top: 1.45rem; }
+    }
+    @media (max-width: 29rem) {
+      .wrap { width: calc(100% - 1.5rem); }
+      .panel { padding: .9rem; }
+      .fields { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media print {
+      .masthead, .footer, .samples, button, details:not(.history), #file { display: none !important; }
+      .source { display: block !important; }
+      .grid { display: block; }
+      .panel { border: 0; padding: .5rem 0; break-inside: avoid; }
+      .wrap { width: 100%; }
+      .scroll { overflow: visible; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap">
+      <div class="identity"><strong>Matter Review</strong><span>CEN 4010</span></div>
+      <nav class="nav" aria-label="Project sections">
+        <a href="#saved">Saved documents</a>
+        <a href="#follow-up">Follow-up</a>
+        <a href="#approved">Approved record</a>
+        <a href="https://github.com/seanobate/matter-review">Source code</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <h1>Incoming document review</h1>
+    <p class="intro">Select a case, check suggested details against their sources, and record your decisions.</p>
+
+    <section class="samples" aria-labelledby="sample-heading">
+      <h2 id="sample-heading">Try a sample bill</h2>
+      <p>Load the first bill and approve its treatment date. Then load the second bill to see a discrepancy.</p>
+      <div class="actions">
+        <button class="primary" id="sample">Load fictional bill</button>
+        <button id="conflict">Load conflict example</button>
+      </div>
+      <p class="small">Use fictional documents only. Reviews are saved in this browser.</p>
+    </section>
+
+    <div id="message" role="status" aria-live="polite"></div>
+    <div class="grid">
+      <section class="panel document-panel" aria-labelledby="document-heading">
+        <h2 id="document-heading">Document</h2>
+        <div class="fields">
+          <div>
+            <label for="matter">Existing matter</label>
+            <select id="matter">
+              <option value="PI-1042">PI-1042 · Jordan Ellis</option>
+              <option value="PI-1086">PI-1086 · Morgan Reed</option>
+            </select>
+          </div>
+          <div>
+            <label for="reviewer">Reviewer name</label>
+            <input id="reviewer" value="Demo Reviewer" maxlength="100">
+          </div>
+        </div>
+        <label for="document">Original document text</label>
+        <textarea id="document" spellcheck="false" placeholder="Load a sample or paste a fictional document."></textarea>
+
+        <details>
+          <summary>Upload a TXT file or edit intake details</summary>
+          <label for="file">Upload a text document</label>
+          <input type="file" id="file" accept=".txt,text/plain" aria-describedby="file-help">
+          <div class="muted" id="file-help">TXT files up to 1 MB.</div>
+          <div class="fields">
+            <div>
+              <label for="filename">Document name</label>
+              <input id="filename" maxlength="160" placeholder="Pasted document">
+            </div>
+            <div>
+              <label for="origin">Received from</label>
+              <input id="origin" maxlength="200" placeholder="Fictional provider">
+            </div>
+          </div>
+        </details>
+
+        <div id="mode-options" hidden>
+          <label for="engine">Extraction mode</label>
+          <select id="engine"><option value="rules">Rules</option><option value="ai">On-device AI</option></select>
+          <label id="ai-consent" hidden><input id="fictional" type="checkbox"> I confirm this document is fictional.</label>
+        </div>
+        <label for="category">Document category</label>
+        <select id="category">
+          <option>Other</option><option>Medical Bill</option><option>Medical Record</option>
+          <option>Insurance Correspondence</option><option>Client Communication</option>
+        </select>
+        <div class="actions">
+          <button class="primary" id="analyze">Analyze document</button>
+          <button id="clear">New review</button>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="suggestions-heading">
+        <div class="topline"><h2 id="suggestions-heading">Suggested details</h2><span id="count" class="count"></span></div>
+        <div id="metadata" class="muted"></div>
+        <div id="warnings"></div>
+        <div id="facts"></div>
+      </section>
+
+      <section class="panel wide" id="saved" aria-labelledby="saved-heading">
+        <h2 id="saved-heading">Saved documents</h2>
+        <label for="search">Find a document in this matter</label>
+        <input id="search" type="search" placeholder="Search by name, category, or text">
+        <div id="library" class="scroll"></div>
+        <details>
+          <summary>Restore an exported backup</summary>
+          <p class="small">Adds documents whose IDs are absent from this browser.</p>
+          <label for="backup">Matter Review JSON backup</label>
+          <input id="backup" type="file" accept=".json,application/json">
+        </details>
+      </section>
+
+      <section class="panel wide" id="follow-up" aria-labelledby="follow-up-heading">
+        <h2 id="follow-up-heading">Follow-up queue</h2>
+        <div id="tasks"></div>
+      </section>
+
+      <section class="panel wide" id="approved" aria-labelledby="approved-heading">
+        <h2 id="approved-heading">Approved matter record</h2>
+        <div id="record" class="scroll"></div>
+        <div class="actions record-tools"><button id="export">Export backup</button><button id="print">Print review</button></div>
+        <details class="history">
+          <summary>Review history</summary>
+          <div id="history" class="scroll"></div>
+        </details>
+        <details>
+          <summary>Remove this browser workspace</summary>
+          <p class="small">Export a backup if you need to keep your reviews. Type REMOVE to clear the saved workspace.</p>
+          <label for="remove-confirm">Confirmation</label>
+          <input id="remove-confirm" autocomplete="off">
+          <button id="remove">Remove saved workspace</button>
+        </details>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <span>CEN 4010 · Principles of Software Engineering</span>
+      <a href="https://github.com/seanobate/matter-review#run-locally">Run with on-device AI</a>
+    </div>
+  </footer>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

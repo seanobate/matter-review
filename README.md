@@ -2,7 +2,7 @@
 
 Matter Review is the CEN 4010 prototype **AI Assisted Incoming Document Review**. It demonstrates how staff in the course’s Injury Law Office scenario could review bills and other incoming documents for an existing matter. The reviewer can inspect each suggestion against the original text and decide whether to approve, correct, reject, or escalate it.
 
-[GitHub repository](https://github.com/seanobate/matter-review) · [Hosted demo (owner sign-in)](https://sean-matter-review-cen4010.resourcefulpumpkin5.chatgpt.site) · [Validation and traceability](docs/VALIDATION.md) · [Design decisions and AI assistance](docs/DESIGN.md)
+[GitHub repository](https://github.com/seanobate/matter-review) · [Public browser demo](https://seanobate.github.io/matter-review/) · [Validation and traceability](docs/VALIDATION.md) · [Design decisions and AI assistance](docs/DESIGN.md)
 
 ## Run locally
 
@@ -18,7 +18,7 @@ Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The app starts in Rules mod
 
 ### Run with on-device AI
 
-Live extraction uses Apple’s Foundation Models framework. It requires an Apple silicon Mac with macOS 26 or later, Apple Intelligence enabled and ready, and a matching macOS SDK from Xcode. Inference runs on the Mac without API credentials, credits, or cloud calls. The hosted demo and other operating systems use Rules mode.
+Live extraction uses Apple’s Foundation Models framework. It requires an Apple silicon Mac with macOS 26 or later, Apple Intelligence enabled and ready, and a matching macOS SDK from Xcode. Inference runs on the Mac without API credentials, credits, or cloud calls. The [public browser demo](https://seanobate.github.io/matter-review/) opens without sign-in and uses Rules mode. Rules mode also runs locally on other operating systems.
 
 ```sh
 mkdir -p .build
@@ -69,6 +69,6 @@ The automated checks cover extraction, source offsets, missing fields, duplicate
 
 ## Scope and limits
 
-TXT and pasted text are supported. PDF, OCR, direct firm integrations, multi-user permissions, and automated attorney routing are outside this prototype. The reviewer name is a demo label. The hosted Site uses owner authentication. Local data is browser-scoped and the history is editable through browser tools. Exact quote matching establishes provenance, while relevance and correctness still require human review. A discrepancy can reflect separate visits rather than an error. The app handles document details and follow-up tasks. Legal decisions remain with authorized people.
+TXT and pasted text are supported. PDF, OCR, direct firm integrations, multi-user permissions, and automated attorney routing are outside this prototype. The reviewer name is a demo label. The public demo uses fictional data and stores reviews in the visitor’s browser. Local data is browser-scoped and the history is editable through browser tools. Exact quote matching establishes provenance, while relevance and correctness still require human review. A discrepancy can reflect separate visits rather than an error. The app handles document details and follow-up tasks. Legal decisions remain with authorized people.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development and review guidance and [LICENSE](LICENSE) for source terms.
