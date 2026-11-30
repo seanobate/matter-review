@@ -27,14 +27,14 @@ swiftc -parse-as-library server/local-model.swift -o .build/matter-review-model
 node server/server.mjs
 ```
 
-In the app, choose **On-device AI** under **Extraction mode**, load a fictional bill, confirm it is fictional, and select **Analyze document**. If Apple Intelligence or the helper is unavailable, the app starts in Rules mode. On-device AI accepts up to 4,000 characters per document. [Apple Foundation Models documentation](https://developer.apple.com/documentation/FoundationModels/generating-content-and-performing-tasks-with-foundation-models)
+In the app, open **Therapy bill**, choose **On-device AI** under **Extraction mode**, confirm the text is fictional, and select **Analyze document**. If Apple Intelligence or the helper is unavailable, the app starts in Rules mode. On-device AI accepts up to 4,000 characters per document. [Apple Foundation Models documentation](https://developer.apple.com/documentation/FoundationModels/generating-content-and-performing-tasks-with-foundation-models)
 
 ## Demo walkthrough
 
-1. Load **Fictional bill**. Select a source to highlight the supporting text. Approve the treatment date and check the approved matter record.
-2. Load the **Conflict example**. Compare its treatment date against the earlier source. Return to the conflict example, escalate its date, and open the follow-up queue. Add an owner, due date, and resolution note, then complete it.
+1. Open **Therapy bill**. Expand **Treatment date**, select **View source** to highlight the exact passage, and approve it. Open **Approved record** to see the accepted value.
+2. Return to **Document review**, choose **Sample documents**, then open **Follow-up bill**. Expand **Treatment date**, open the earlier source, and select **Return to comparison**. Escalate the date and open **Follow-up queue**. Add an owner, due date, and resolution note, then complete it.
 3. Reopen the document from **Saved documents** and analyze it again in the same mode. The existing review opens and no extra record is created.
-4. Upload [the fictional bill with missing fields](samples/fictional-missing-fields.txt). Check that the missing provider and treatment date are flagged. Edit its matter line to an unmatched ID and analyze it again to demonstrate the matter confirmation step.
+4. Under **Sample documents**, use **Choose file** to upload [the fictional bill with missing fields](samples/fictional-missing-fields.txt). Check that the missing provider and treatment date are flagged. Edit its matter line to an unmatched ID and analyze it again to demonstrate the matter confirmation step.
 5. Reload the page and confirm the records and follow-ups persist. Use **Export backup** to save JSON. **Restore an exported backup** adds documents whose IDs are absent and preserves existing records.
 
 The [sample directory](samples/) contains fictional TXT files. Use fictional data throughout. Review data is stored in the current browser. Use the workspace removal control to clear it after the demo.

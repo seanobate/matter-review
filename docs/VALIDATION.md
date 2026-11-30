@@ -19,3 +19,5 @@ Run all 12 automated checks with `node --test tests/*.test.mjs`. The [README](..
 [On-device browser evidence](evidence/matter-review-on-device-demo.jpg) shows the second fictional bill, an escalated discrepancy, and a completed follow-up after reload.
 
 The [public browser demo](https://seanobate.github.io/matter-review/) also passed source highlighting, approval, discrepancy detection, escalation, and persistence after reload. It uses Rules mode.
+
+The redesigned workbench was exercised in a fresh Chrome profile at 1280 px and 390 px. Opening the treatment-date row highlighted its original quote. In the follow-up bill, the earlier-source link opened the first bill and the return control restored the comparison. Phone navigation returned focus from the source reader to the expanded field. The same run covered editing, duplicate detection, a missing reviewer name, escalation, follow-up completion, and reload.

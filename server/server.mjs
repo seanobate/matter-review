@@ -9,6 +9,12 @@ let modelBusy = false;
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
   ['/index.html', ['index.html', 'text/html']],
+  ['/records.css', ['records.css', 'text/css']],
+  ['/workspace.css', ['workspace.css', 'text/css']],
+  ['/assets/bootstrap-components.css', ['assets/bootstrap-components.css', 'text/css']],
+  ['/assets/icons.svg', ['assets/icons.svg', 'image/svg+xml']],
+  ['/assets/matter-icon.svg', ['assets/matter-icon.svg', 'image/svg+xml']],
+  ['/assets/public-sans-latin.woff2', ['assets/public-sans-latin.woff2', 'font/woff2']],
   ['/app.js', ['app.js', 'text/javascript']],
   ['/extract.mjs', ['extract.mjs', 'text/javascript']],
   ['/review-model.mjs', ['review-model.mjs', 'text/javascript']]
@@ -57,7 +63,7 @@ createServer(async (request, response) => {
   if (!asset) return json(response, 404, {error: 'Not found.'});
   try {
     const content = await readFile(new URL(`../dist/${asset[0]}`, import.meta.url));
-    response.writeHead(200, {'Content-Type': `${asset[1]}; charset=utf-8`, 'Cache-Control': 'no-store'});
+    response.writeHead(200, {'Content-Type': asset[1], 'Cache-Control': 'no-store'});
     response.end(content);
   } catch {
     json(response, 500, {error: 'App file could not be loaded.'});
