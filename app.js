@@ -1,11 +1,18 @@
 import {extract} from './extract.mjs';
-import {normalizeDocument,missingFields,findConflicts,validateBackup} from './review-model.mjs';
+import {normalizeDocument,missingFields,findConflicts,validateBackup,matterNames,isApproved} from './review-model.mjs';
 const $ = id => document.getElementById(id);
 const key = 'cen4010-matter-review-v1';
 let state = {reviews:[], current:null};
 let storageAvailable = true;
 let analyzing = false;
 try { const saved=JSON.parse(localStorage.getItem(key)); if(saved) { validateBackup(saved); state=saved; } } catch { storageAvailable=false; }
+let workArea = current() ? 'editor' : 'home';
+let editingSource = !current();
+// Undefined selects the first pending field. Null records an intentional collapse.
+let selectedFact;
+let jumpedToSource = false;
+let returnToReview = null;
+
 function message(text) { $('message').textContent=text; }
 function save() {
   try { localStorage.setItem(key,JSON.stringify(state)); storageAvailable=true; }
@@ -22,83 +29,265 @@ function current() {
   return state.current;
 }
 function log(review,action,detail) { review.history.push({at:new Date().toISOString(),reviewer:$('reviewer').value.trim(),action,detail}); }
-function decide(fact,status,input) {
-  const review=current();
-  if(!$('reviewer').value.trim()) { message('Enter your reviewer name before making a decision.'); $('reviewer').focus(); return; }
-  if($('document').value!==review.text || $('matter').value!==review.matter) { message('Analyze the changed document before reviewing suggestions.'); return; }
-  if(status==='Approved' && review.matterConfirmed===false) {message('Confirm the selected matter before approving details.');return;}
-  if(status==='Approved' && !input.value.trim()) { message('Enter a value or reject this suggestion.'); input.focus(); return; }
-  fact.value=input.value.trim() || fact.value;
-  fact.status=status==='Approved' && fact.original!==fact.value ? 'Corrected' : status;
-  if(status==='Escalated') {
+function reviewerPresent() {
+  if ($('reviewer').value.trim()) return true;
+  $('settings-toggle').open = true;
+  message('Enter a reviewer name to record this action.');
+  $('reviewer').focus();
+  return false;
+}
+
+function decide(review, fact, status, input) {
+  if (!reviewerPresent()) return;
+  if ($('document').value !== review.text || $('matter').value !== review.matter) {
+    message('Analyze the edited document before reviewing its details.');
+    return;
+  }
+  if (status === 'Approved' && review.matterConfirmed === false) {
+    message('Confirm the selected matter before approving details.');
+    $('warnings').querySelector('button')?.focus();
+    return;
+  }
+  if (status === 'Approved' && !input.value.trim()) {
+    message('Enter a value or reject this suggestion.');
+    input.focus();
+    return;
+  }
+  fact.value = input.value.trim() || fact.value;
+  fact.status = status === 'Approved' && fact.original !== fact.value ? 'Corrected' : status;
+  if (status === 'Escalated') {
     review.tasks ||= [];
-    if(!review.tasks.some(task=>task.factId===fact.id && task.status==='Open')) {
-      review.tasks.push({id:crypto.randomUUID(),factId:fact.id,title:`Review ${fact.label}: ${fact.value}`,owner:'',due:'',notes:'',status:'Open',createdAt:new Date().toISOString()});
+    if (!review.tasks.some(task => task.factId === fact.id && task.status === 'Open')) {
+      review.tasks.push({id:crypto.randomUUID(), factId:fact.id, title:`Review ${fact.label}: ${fact.value}`, owner:'', due:'', notes:'', status:'Open', createdAt:new Date().toISOString()});
     }
   }
-  fact.reviewer=$('reviewer').value.trim(); fact.reviewedAt=new Date().toISOString();
-  log(review,fact.status,`${fact.label}: ${fact.original} → ${fact.value}`);
-  save();render();if(storageAvailable) message('Review decision saved.');
+  fact.reviewer = $('reviewer').value.trim();
+  fact.reviewedAt = new Date().toISOString();
+  log(review, fact.status, `${fact.label}: ${fact.original} → ${fact.value}`);
+  save();
+  render();
+  const row = [...$('facts').children].find(item => item.dataset.factId === fact.id);
+  row?.querySelector(`[data-decision="${status}"]`)?.focus({preventScroll:true});
+  if (storageAvailable) message(`${fact.label} ${fact.status.toLowerCase()}.`);
 }
+
+function optionalText(id, value) {
+  const element = $(id);
+  if (element) element.textContent = value;
+}
+
+function renderReader(review) {
+  const reader = $('source-reader');
+  const text = $('document').value;
+  const readMode = !editingSource && Boolean(text);
+  $('document').hidden = readMode;
+  reader.hidden = !readMode;
+  $('edit-source').hidden = !text;
+  $('edit-source').textContent = readMode ? 'Edit text' : 'Read source';
+  if ($('back-to-review')) $('back-to-review').hidden = !returnToReview;
+  if ($('back-to-field')) {
+    const field = review?.facts.find(fact => fact.id === selectedFact);
+    $('back-to-field').hidden = !readMode || !jumpedToSource || !field;
+    if (field) $('back-to-field').textContent = `Back to ${field.label}`;
+  }
+  reader.replaceChildren();
+  if (!readMode) return;
+  // Use text nodes for every part of an uploaded file, including the source mark.
+  if (text.length > 24000) {
+    reader.textContent = text;
+  } else {
+    const lines = text.split('\n');
+    for (const [index, line] of lines.entries()) {
+      const element = node('span', '', 'source-line');
+      const label = /^([\w ][\w .#/-]{0,32}:)(?=\s)/.exec(line)?.[0];
+      if (label) {
+        element.append(node('span', label, 'source-label'), line.slice(label.length));
+      } else {
+        element.textContent = line;
+        if (index === 0 && line.trim() && line.length < 100) element.classList.add('source-title');
+      }
+      reader.append(element);
+      if (index < lines.length - 1) reader.append('\n');
+    }
+  }
+  const matched = review?.text === text && review.facts.find(fact => fact.id === selectedFact);
+  if (!matched || !matched.source.length) return;
+  const nodes = document.createTreeWalker(reader, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  const end = matched.offset + matched.source.length;
+  let offset = 0;
+  for (let part = nodes.nextNode(); part; part = nodes.nextNode()) {
+    const next = offset + part.length;
+    if (offset <= matched.offset && matched.offset < next) range.setStart(part, matched.offset - offset);
+    if (offset < end && end <= next) {
+      range.setEnd(part, end - offset);
+      const mark = node('mark', '', 'source-highlight');
+      mark.append(range.extractContents());
+      range.insertNode(mark);
+      // Keep the quote visible inside longer documents without moving field focus.
+      const quoteTop = mark.getBoundingClientRect().top - reader.getBoundingClientRect().top;
+      if (quoteTop < 0 || quoteTop + mark.offsetHeight > reader.clientHeight) {
+        reader.scrollTop += quoteTop - reader.clientHeight / 3;
+      }
+      break;
+    }
+    offset = next;
+  }
+}
+
+function renderField(review, fact, index) {
+  const item = node('details', '', 'fact field-row');
+  item.name = 'review-fields';
+  item.dataset.factId = fact.id;
+  item.open = selectedFact === fact.id;
+  const summary = node('summary', '', 'field-summary');
+  const summaryText = node('span', '', 'field-summary-text');
+  summaryText.append(node('span', fact.label, 'field-name'), node('span', fact.value, 'field-summary-value'));
+  const badge = node('span', fact.status, 'badge');
+  badge.dataset.status = fact.status;
+  const prior = findConflicts(review, fact, state.reviews);
+  if (prior.length) summaryText.append(node('span', 'Compare sources', 'field-warning'));
+  const chevron = node('span', '', 'field-chevron');
+  chevron.setAttribute('aria-hidden', 'true');
+  summary.append(summaryText, badge, chevron);
+  item.append(summary);
+  summary.addEventListener('click', event => {
+    event.preventDefault();
+    selectedFact = item.open ? null : fact.id;
+    if (selectedFact && $('document').value === review.text) editingSource = false;
+    jumpedToSource = false;
+    renderSelection();
+    renderReader(review);
+  });
+  const body = node('div', '', 'field-body');
+  const input = node('input', '', 'field-value');
+  input.value = fact.value;
+  input.id = `value-${index}`;
+  input.setAttribute('aria-label', fact.label);
+  const label = node('label', 'Review value', 'field-edit-label');
+  label.htmlFor = input.id;
+  body.append(label, input);
+  if (prior.length) {
+    const flag = node('div', 'Possible discrepancy. Check whether both documents describe the same event.', 'alert');
+    for (const other of prior.slice(0, 5)) {
+      const earlier = state.reviews.find(document => document.id === other.documentId);
+      const link = button(`Earlier source · ${other.source}`, () => showSource(earlier, other), 'source earlier-source');
+      flag.append(link);
+    }
+    body.append(flag);
+  }
+  const tools = node('div', '', 'field-tools');
+  const source = button('View source', () => showSource(review, fact), 'source');
+  source.title = fact.source;
+  source.setAttribute('aria-label', `View source for ${fact.label}`);
+  source.setAttribute('aria-controls', 'source-reader');
+  const actions = node('div', '', 'actions');
+  for (const [name, status] of [['Approve','Approved'], ['Reject','Rejected'], ['Escalate','Escalated']]) {
+    const action = button(name, () => decide(review, fact, status, input), status === 'Approved' ? 'primary' : '');
+    action.dataset.decision = status;
+    action.setAttribute('aria-label', `${name} ${fact.label}`);
+    actions.append(action);
+  }
+  tools.append(source, actions);
+  body.append(tools);
+  item.append(body);
+  return item;
+}
+
+function renderSelection() {
+  for (const row of $('facts').querySelectorAll('.field-row')) {
+    row.open = row.dataset.factId === selectedFact;
+    const selected = row.open && !editingSource;
+    row.classList.toggle('is-selected', selected);
+    row.querySelector('.field-tools .source').setAttribute('aria-pressed', String(selected));
+  }
+}
+
 function render() {
-  const review=current(); $('metadata').textContent=review ? `${review.filename || 'Pasted document'} · Received ${new Date(review.createdAt).toLocaleString()} · Uploaded by ${review.uploader || 'Not recorded in earlier version'} · From ${review.origin || 'Not recorded'} · ${review.engine === 'on-device' ? 'On-device AI' : review.engine === 'openai' ? 'Earlier AI extraction' : 'Rule-based extraction'}` : ''; $('facts').replaceChildren(); $('warnings').replaceChildren();
-  $('count').textContent=review ? `${review.facts.filter(f=>f.status==='Pending Review').length} pending` : '';
-  if(!review) $('facts').append(node('div','Load a sample or upload a text document to begin.','empty'));
-  else {
-    const ids=review.facts.filter(f=>f.label==='Matter ID');
-    if(review.matterConfirmed===false) {
-      const match=ids.length ? ids.map(fact=>fact.original).join(', ') : 'none found';
-      const warning=node('div',`Matter match needs review. ID in source: ${match}. Selected matter: ${review.matter}.`,'alert');
-      warning.append(button('Confirm selected matter',()=>{
-        if(!$('reviewer').value.trim() || $('document').value!==review.text) {
-          message('Enter a reviewer name and analyze the current document before confirming.');
-          return;
-        }
-        review.matterConfirmed=true;
-        log(review,'Matter confirmed',review.matter);
-        save();render();if(storageAvailable) message('Matter confirmed.');
+  const review = current();
+  const matter = $('matter').value;
+  const reviews = state.reviews.filter(document => document.matter === matter);
+  const openTasks = reviews.flatMap(document => document.tasks || []).filter(task => task.status === 'Open');
+  const approved = reviews.flatMap(document => document.facts.filter(isApproved).map(fact => [fact.label, fact.value, fact.source, fact.reviewer]));
+  const facts = review?.facts || [];
+  if (selectedFact === undefined && facts.length) {
+    selectedFact = (facts.find(fact => fact.status === 'Pending Review') || facts[0]).id;
+  }
+  const pending = facts.filter(fact => fact.status === 'Pending Review').length;
+  const reviewed = facts.length - pending;
+  $('intake-home').hidden = workArea !== 'home';
+  $('review-editor').hidden = workArea !== 'editor';
+  $('case-client').textContent = matterNames[matter];
+  $('case-id').textContent = matter;
+  $('sample-matter-note').hidden = matter === 'PI-1042';
+  optionalText('topbar-matter', matter);
+  $('print-matter').textContent = matter + ' · ' + matterNames[matter];
+  optionalText('case-doc-count', reviews.length);
+  optionalText('case-task-count', openTasks.length);
+  optionalText('case-approved-count', approved.length);
+  optionalText('nav-saved-count', reviews.length);
+  optionalText('nav-tasks-count', openTasks.length);
+  $('document-title').textContent = $('filename').value.trim() || (review ? 'Pasted document' : 'Untitled document');
+  $('source-category').textContent = $('category').value;
+  const engine = review?.engine || ($('engine').value === 'ai' ? 'on-device' : 'pattern-based');
+  $('source-mode').textContent = engine === 'on-device' ? 'On-device AI' : engine === 'openai' ? 'Earlier AI extraction' : 'Rule-based extraction';
+  $('metadata').textContent = review ? `Received ${new Date(review.createdAt).toLocaleDateString()} · ${review.uploader || 'Uploader unrecorded'}${review.origin ? ' · ' + review.origin : ''}` : '';
+  $('progress-label').textContent = `${reviewed} of ${facts.length} reviewed`;
+  $('review-progress').max = facts.length || 1;
+  $('review-progress').value = reviewed;
+  $('count').textContent = review ? `${pending} pending` : '';
+  $('review-caption').textContent = workArea === 'home' ? 'Verify incoming documents before adding details to the matter record.'
+    : review ? 'Compare each detail with its source before recording a decision.' : 'Paste or upload fictional text to start a review.';
+  renderReader(review);
+  $('facts').replaceChildren();
+  $('warnings').replaceChildren();
+  if (!review) {
+    $('facts').append(node('p', 'Analyze the document to see its suggested details here.', 'empty'));
+  } else {
+    if (review.matterConfirmed === false) {
+      const match = facts.filter(fact => fact.label === 'Matter ID').map(fact => fact.original).join(', ') || 'none found';
+      const warning = node('div', `Matter match needs review. ID in source: ${match}. Selected matter: ${review.matter}.`, 'alert');
+      warning.append(button('Confirm selected matter', () => {
+        if (!reviewerPresent()) return;
+        if ($('document').value !== review.text) { message('Analyze the edited document before confirming.'); return; }
+        review.matterConfirmed = true;
+        log(review, 'Matter confirmed', review.matter);
+        save();
+        render();
+        if (storageAvailable) message('Matter confirmed.');
       }));
       $('warnings').append(warning);
     }
-    if(state.reviews.some(r=>r.id!==review.id && r.matter===review.matter && r.text===review.text)) $('warnings').append(node('div','Possible duplicate document. An identical document exists in this matter.','alert'));
-    const missing=missingFields(review);
-    if(missing.length) $('warnings').append(node('div',`Missing expected fields: ${missing.join(', ')}. Review the original document manually.`,'alert'));
-    if(!review.facts.length) $('facts').append(node('div','No supported fields were found. Try labels such as Provider, Treatment date, or Amount. Review this document manually.','empty'));
-    for(const fact of review.facts) {
-      const item=node('article','','fact'); const head=node('div','','fact-head');head.append(node('strong',fact.label),node('span',fact.status,`badge ${fact.status}`));item.append(head);
-      const input=node('input','');input.value=fact.value;input.setAttribute('aria-label',`${fact.label} value`);item.append(input);
-      const prior=findConflicts(review,fact,state.reviews);
-        if(prior.length) {
-        const flag=node('div','Possible discrepancy. Check whether the sources describe the same event.','alert');
-        for(const other of prior.slice(0,5)) {
-          const sourceReview=state.reviews.find(r=>r.id===other.documentId);
-          flag.append(button(`Earlier source · ${other.source}`,()=>showSource(sourceReview,other),'source'));
-        }
-        item.append(flag);
-      }
-      item.append(button(`Source · ${fact.source}`,()=>showSource(review,fact),'source'));
-      const actions=node('div','','actions');actions.append(button('Approve',()=>decide(fact,'Approved',input),'primary'),button('Reject',()=>decide(fact,'Rejected',input)),button('Escalate',()=>decide(fact,'Escalated',input)));item.append(actions);$('facts').append(item);
+    if (reviews.some(document => document.id !== review.id && document.text === review.text)) {
+      $('warnings').append(node('div', 'Possible duplicate. An identical document exists in this matter.', 'alert'));
     }
+    const missing = missingFields(review);
+    if (missing.length) $('warnings').append(node('div', `Missing expected fields: ${missing.join(', ')}. Review the original document manually.`, 'alert'));
+    if (!facts.length) $('facts').append(node('p', 'No supported fields found. Read the source manually or check labels such as Provider, Treatment date, and Amount.', 'empty'));
+    const fields = document.createDocumentFragment();
+    facts.forEach((fact, index) => fields.append(renderField(review, fact, index)));
+    $('facts').append(fields);
+    renderSelection();
   }
-  const reviews=state.reviews.filter(r=>r.matter===$('matter').value);
   renderLibrary(reviews);
   renderTasks(reviews);
-  const approved=reviews.flatMap(r=>r.facts.filter(f=>['Approved','Corrected'].includes(f.status)).map(f=>[f.label,f.value,f.source,f.reviewer]));
-  $('record').replaceChildren(table(['Detail','Approved value','Source','Reviewer'],approved));
-  const history=reviews.flatMap(r=>r.history).sort((a,b)=>new Date(b.at)-new Date(a.at)).map(h=>[new Date(h.at).toLocaleString(),h.reviewer,h.action,h.detail]);
-  $('history').replaceChildren(table(['Time','Reviewer','Action','Detail'],history));
+  $('record').replaceChildren(approved.length
+    ? table(['Detail','Approved value','Source excerpt','Reviewer'], approved)
+    : recordEmptyState('journal-text', 'No approved details yet', 'Approve a value in document review to add it here with its source.'));
+  const history = reviews.flatMap(document => document.history).sort((a,b) => new Date(b.at) - new Date(a.at)).map(entry => [new Date(entry.at).toLocaleString(), entry.reviewer, entry.action, entry.detail]);
+  $('history').replaceChildren(table(['Time','Reviewer','Action','Detail'], history));
 }
 
 const views = [...document.querySelectorAll('.view')];
 const viewLinks = [...document.querySelectorAll('[data-view]')];
-
 function showView(viewName) {
-  const activeView = views.find(view => view.id === viewName) || $('review');
-  for (const view of views) view.hidden = view !== activeView;
+  const active = views.find(view => view.id === viewName) || $('review');
+  for (const view of views) view.hidden = view !== active;
   for (const link of viewLinks) {
-    if (link.dataset.view === activeView.id) link.setAttribute('aria-current', 'page');
+    if (link.dataset.view === active.id) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
+  optionalText('breadcrumb-view', {review:'Document review', saved:'Saved documents', 'follow-up':'Follow-up queue', approved:'Approved record'}[active.id]);
 }
 
 window.addEventListener('hashchange', () => {
@@ -107,73 +296,178 @@ window.addEventListener('hashchange', () => {
 });
 showView(location.hash.slice(1));
 
-function openReview(review) {
-  state.current=review;
-  save();
-  restore();
-  message('Opened saved review.');
+document.querySelector('.skip-link').addEventListener('click', event => {
+  event.preventDefault();
+  $('workspace-main').focus();
+  $('workspace-main').scrollIntoView({block:'start'});
+});
+const settings = $('settings-toggle');
+document.addEventListener('pointerdown', event => {
+  if (settings.open && !settings.contains(event.target)) settings.open = false;
+});
+settings.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && settings.open) {
+    settings.open = false;
+    settings.querySelector('summary').focus();
+  }
+});
+
+function enterReview() {
   if ($('review').hidden) {
     showView('review');
     history.pushState(null, '', '#review');
-    window.scrollTo(0, 0);
   }
-  $('document').focus();
 }
-function showSource(review,fact) {
-  if(current()?.id!==review.id || $('document').value!==review.text) openReview(review);
-  $('document').focus();
-  $('document').setSelectionRange(fact.offset,fact.offset+fact.source.length);
+
+function openReview(review, fieldId) {
+  enterReview();
+  state.current = review;
+  workArea = 'editor';
+  editingSource = false;
+  selectedFact = fieldId;
+  jumpedToSource = false;
+  returnToReview = null;
+  save();
+  restore();
+  message('Opened saved review.');
+  $('source-reader').focus({preventScroll:true});
+  window.scrollTo(0, 0);
+}
+
+function showSource(review, fact) {
+  if (!review) return;
+  if (current() && $('document').value !== current().text) {
+    message('Analyze the edited text before locating a source.');
+    return;
+  }
+  if (current()?.id !== review.id) {
+    const previous = {review:current(), fieldId:selectedFact};
+    openReview(review, fact.id);
+    returnToReview = previous;
+  }
+  selectedFact = fact.id;
+  jumpedToSource = true;
+  editingSource = false;
+  renderReader(review);
+  renderSelection();
+  const reader = $('source-reader');
+  reader.focus({preventScroll:true});
+  reader.querySelector('mark')?.scrollIntoView({block:'nearest', inline:'nearest'});
+  message(`Source highlighted for ${fact.label}.`);
 }
 function renderLibrary(reviews) {
-  const query=$('search').value.toLowerCase().trim();
-  const filtered=reviews.filter(review=>(review.text+' '+review.category+' '+(review.filename || '')).toLowerCase().includes(query));
-  const container=$('library');
+  const query = $('search').value.toLowerCase().trim();
+  const filtered = reviews.filter(review =>
+    [review.filename, review.category, review.text].join(' ').toLowerCase().includes(query)
+  );
+  const container = $('library');
   container.replaceChildren();
-  if(!filtered.length) { container.append(node('p',query?'No matching documents.':'No saved documents for this matter.','muted')); return; }
-  for(const review of [...filtered].reverse()) {
-    const row=node('article','','fact');
-    const title=review.filename || review.text.split('\n').find(line=>line.trim()) || 'Untitled document';
-    row.append(node('strong',title),node('div',`${review.id===current()?.id?'Current review · ':''}${review.category} · ${new Date(review.createdAt).toLocaleString()} · ${review.facts.filter(f=>f.status==='Pending Review').length} pending`,'muted'));
-    row.append(button('Open review',()=>openReview(review)));
-    container.append(row);
+  if (!filtered.length) {
+    container.append(query
+      ? recordEmptyState('search', 'No matching documents', 'Try a different name, category, or phrase from the source text.')
+      : recordEmptyState('folder2-open', 'No saved documents yet', 'Analyze a sample bill or a text document to save its review in this matter.'));
+    return;
   }
+  const list = node('ul', '', 'document-list');
+  for (const review of filtered.reverse()) {
+    const row = node('li', '', 'document-row');
+    const title = review.filename || review.text.split('\n').find(line => line.trim()) || 'Untitled document';
+    const pending = review.facts.filter(fact => fact.status === 'Pending Review').length;
+    const content = node('div', '', 'document-description');
+    const heading = node('h2', title);
+    const info = [review.category];
+    const received = new Date(review.createdAt);
+    if (!Number.isNaN(received.getTime())) info.push(received.toLocaleDateString(undefined, {year:'numeric', month:'short', day:'numeric'}));
+    if (review.id === state.current?.id) info.push('Current review');
+    content.append(heading, node('p', info.join(' · ')));
+    const status = node('span', pending ? `${pending} pending` : review.facts.length ? 'Reviewed' : 'No suggestions', 'document-status');
+    if (pending) status.classList.add('is-pending');
+    const open = button('Open review', () => openReview(review), 'document-action');
+    open.setAttribute('aria-label', `Open review for ${title}`);
+    open.append(recordIcon('chevron-right'));
+    row.append(recordIcon('file-earmark-text'), content, status, open);
+    list.append(row);
+  }
+  container.append(list);
 }
+
+function recordIcon(name) {
+  const namespace = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(namespace, 'svg');
+  svg.setAttribute('class', 'icon record-icon');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const use = document.createElementNS(namespace, 'use');
+  use.setAttribute('href', `assets/icons.svg#${name}`);
+  svg.append(use);
+  return svg;
+}
+
+function recordEmptyState(icon, heading, description) {
+  const section = node('section', '', 'record-empty');
+  section.append(recordIcon(icon), node('h2', heading), node('p', description));
+  return section;
+}
+
 function renderTasks(reviews) {
-  const container=$('tasks');
+  const container = $('tasks');
   container.replaceChildren();
-  let count=0;
-  for(const review of reviews) {
-    for(const task of review.tasks || []) {
-      count++;
-      const item=node('article','','fact');
-      const head=node('div','','fact-head');
-      head.append(node('strong',task.title),node('span',task.status,'badge'));
-      item.append(head);
-      const fields={};
-      for(const [name,label,type] of [['owner','Assigned to','text'],['due','Due date','date'],['notes','Follow-up notes','text']]) {
-        const id=`${task.id}-${name}`;
-        const caption=node('label',label);caption.htmlFor=id;
-        const field=node('input','');field.id=id;field.type=type;field.value=task[name];field.maxLength=1000;
-        fields[name]=field;
-        item.append(caption,field);
-      }
-      const update=(complete)=>{
-        if(!$('reviewer').value.trim()) {message('Enter your reviewer name before updating follow-up.');return;}
-        if(complete && !fields.notes.value.trim()) {message('Add a resolution note before completing this item.');fields.notes.focus();return;}
-        for(const name of Object.keys(fields)) task[name]=fields[name].value.trim();
-        if(complete) task.status='Completed';
-        task.updatedAt=new Date().toISOString();
-        log(review,complete?'Follow-up completed':'Follow-up updated',`${task.title} | Owner: ${task.owner || 'Unassigned'} | Due: ${task.due || 'Not set'} | ${task.notes}`);
-        save();render();
-        if(storageAvailable) message(complete?'Follow-up completed.':'Follow-up saved.');
-      };
-      const actions=node('div','','actions');
-      actions.append(button('Open source review',()=>openReview(review)),button('Save follow-up',()=>update(false)));
-      if(task.status==='Open') actions.append(button('Mark completed',()=>update(true),'primary'));
-      item.append(actions);container.append(item);
-    }
+  const tasks = reviews.flatMap(review => (review.tasks || []).map(task => ({review, task})));
+  if (!tasks.length) {
+    container.append(recordEmptyState('flag', 'No follow-ups yet', 'Escalate a suggested detail during review when someone needs to investigate it.'));
+    return;
   }
-  if(!count) container.append(node('p','Escalate a suggested detail to create a follow-up item.','muted'));
+  tasks.sort((a, b) => Number(a.task.status === 'Completed') - Number(b.task.status === 'Completed'));
+  for (const {review, task} of tasks) {
+    const item = node('article', '', 'queue-item');
+    const heading = node('header', '', 'queue-heading');
+    const title = node('div', '', 'queue-title');
+    title.append(node('h2', task.title), node('p', review.filename || review.category));
+    const status = node('span', task.status, 'document-status');
+    if (task.status === 'Open') status.classList.add('is-open');
+    heading.append(recordIcon('flag'), title, status);
+    const form = node('div', '', 'queue-fields');
+    const fields = {};
+    for (const [name, label, type] of [['owner','Assigned to','text'], ['due','Due date','date'], ['notes','Follow-up notes','textarea']]) {
+      const group = node('div', '', `queue-${name}`);
+      const caption = node('label', label);
+      const field = node(type === 'textarea' ? 'textarea' : 'input', '');
+      if (type === 'textarea') field.rows = 2;
+      else field.type = type;
+      field.id = `${task.id}-${name}`;
+      caption.htmlFor = field.id;
+      field.value = task[name];
+      field.maxLength = 1000;
+      fields[name] = field;
+      group.append(caption, field);
+      form.append(group);
+    }
+    const update = complete => {
+      if (!reviewerPresent()) return;
+      if (complete && !fields.notes.value.trim()) {
+        message('Add a resolution note before completing this item.');
+        fields.notes.focus();
+        return;
+      }
+      for (const name of Object.keys(fields)) task[name] = fields[name].value.trim();
+      if (complete) task.status = 'Completed';
+      task.updatedAt = new Date().toISOString();
+      log(review, complete ? 'Follow-up completed' : 'Follow-up updated', `${task.title} | Owner: ${task.owner || 'Unassigned'} | Due: ${task.due || 'Not set'} | ${task.notes}`);
+      save();
+      render();
+      $(`${task.id}-save`)?.focus({preventScroll:true});
+      if (storageAvailable) message(complete ? 'Follow-up completed.' : 'Follow-up saved.');
+    };
+    const actions = node('div', '', 'queue-actions actions');
+    const source = button('Open source review', () => openReview(review, task.factId), 'queue-source');
+    source.prepend(recordIcon('file-earmark-text'));
+    const store = button('Save follow-up', () => update(false));
+    store.id = `${task.id}-save`;
+    actions.append(source, store);
+    if (task.status === 'Open') actions.append(button('Mark completed', () => update(true), 'primary'));
+    item.append(heading, form, actions);
+    container.append(item);
+  }
 }
 $('search').oninput=()=>renderLibrary(state.reviews.filter(review=>review.matter===$('matter').value));
 
@@ -186,7 +480,7 @@ async function analyze() {
   const text=$('document').value;
   if(!text.trim()) {message('Load or paste a document first.');return;}
   if(text.length>1000000) {message('Please use a document under 1 MB.');return;}
-  if(!$('reviewer').value.trim()){message('Enter your reviewer name.');return;}
+  if(!reviewerPresent()) return;
   const matter=$('matter').value;
   const filename=$('filename').value.trim() || 'Pasted document';
   const origin=$('origin').value.trim();
@@ -194,7 +488,7 @@ async function analyze() {
   const ai=$('engine').value==='ai';
   const engine=ai?'on-device':'pattern-based';
   const existing=state.reviews.find(r=>normalizeDocument(r.text)===normalizeDocument(text) && r.matter===matter && (r.engine || 'pattern-based')===engine);
-  if(existing){state.current=existing;save();restore();message('Duplicate detected. Opened the saved review instead of creating another copy.');return;}
+  if(existing){openReview(existing);message('Duplicate detected. Opened the saved review instead of creating another copy.');return;}
   let result;
   if(ai) {
     if(!$('fictional').checked) { message('Confirm that the text is fictional before using AI.'); return; }
@@ -219,25 +513,148 @@ async function analyze() {
   const ids=result.facts.filter(fact=>fact.label==='Matter ID');
   const matterConfirmed=ids.length>0 && ids.every(fact=>fact.value===matter);
   const review={filename,origin,uploader,engine,matterConfirmed,id:crypto.randomUUID(),matter,text,category:result.category,createdAt:new Date().toISOString(),facts:result.facts.map(f=>({...f,original:f.value})),history:[]};
-  log(review,'Analyzed',ai?'AI suggestions verified against source text and queued for human review.':'Rule-based suggestions generated for human review.');state.reviews.push(review);state.current=review;$('category').value=result.category;save();render();if(storageAvailable)message('Suggestions ready. Select a source to locate it in the document.');
+  log(review,'Analyzed',ai?'AI suggestions verified against source text and queued for human review.':'Rule-based suggestions generated for human review.');state.reviews.push(review);state.current=review;workArea='editor';editingSource=false;selectedFact=undefined;jumpedToSource=false;returnToReview=null;$('category').value=result.category;save();render();if(storageAvailable)message('Suggestions ready. Select a source to locate it in the document.');
 }
-function sample(conflict=false) {
-  if(analyzing) return;
-  $('fictional').checked=false;
-  $('filename').value=conflict?'Fictional bill with discrepancy.txt':'Fictional therapy bill.txt';$('origin').value='Harbor Physical Therapy';
-  $('matter').value='PI-1042';$('document').value=`FICTIONAL MEDICAL BILL\nMatter: PI-1042\nPatient: Jordan Ellis\nProvider: Harbor Physical Therapy\nTreatment date: ${conflict?'2026-10-19':'2026-10-12'}\nAmount: ${conflict?'$425.00':'$325.00'}\n\nTherapy session following a fictional motor vehicle incident.\nAll names and details in this sample are fictional.`;
-  if($('engine').value==='ai') {state.current=null;render();message('Sample loaded. Confirm fictional content, then analyze.');return;}
+function prepareDocument(area) {
+  enterReview();
+  workArea = area;
+  editingSource = true;
+  selectedFact = undefined;
+  jumpedToSource = false;
+  returnToReview = null;
+  state.current = null;
+  $('document').value = '';
+  $('filename').value = '';
+  $('file').value = '';
+  $('origin').value = '';
+  $('category').value = 'Other';
+  $('fictional').checked = false;
+}
+
+function startDocument() {
+  if (analyzing) return;
+  prepareDocument('editor');
+  save();
+  render();
+  message('');
+  $('document').focus();
+}
+
+function sample(conflict = false) {
+  if (analyzing) return;
+  prepareDocument('editor');
+  $('filename').value = conflict ? 'Fictional bill with discrepancy.txt' : 'Fictional therapy bill.txt';
+  $('origin').value = 'Harbor Physical Therapy';
+  $('matter').value = 'PI-1042';
+  $('document').value = `FICTIONAL MEDICAL BILL\nMatter: PI-1042\nPatient: Jordan Ellis\nProvider: Harbor Physical Therapy\nTreatment date: ${conflict ? '2026-10-19' : '2026-10-12'}\nAmount: ${conflict ? '$425.00' : '$325.00'}\n\nTherapy session following a fictional motor vehicle incident.\nAll names and details in this sample are fictional.`;
+  save();
+  render();
+  if ($('engine').value === 'ai') {
+    message('Sample loaded. Confirm fictional content, then select Analyze document.');
+    $('fictional').focus();
+    return;
+  }
   analyze();
+  if (current()) $('source-reader').focus({preventScroll:true});
+  window.scrollTo(0, 0);
 }
-$('sample').onclick=()=>sample();$('conflict').onclick=()=>sample(true);$('analyze').onclick=analyze;
-$('clear').onclick=()=>{state.current=null;$('document').value='';$('file').value='';$('filename').value='';$('origin').value='';$('category').value='Other';save();render();message('Ready for a new document.');};
-$('matter').onchange=()=>{state.current=null;save();render();message('Matter changed. Analyze the document for this matter before reviewing.');};
-$('category').onchange=()=>{if(current()){current().category=$('category').value;log(current(),'Category updated',$('category').value);save();}};
-$('file').onchange=async event=>{const file=event.target.files[0];if(!file)return;$('fictional').checked=false;$('origin').value='';if(!/\.txt$/i.test(file.name)||file.size>1000000){message('Choose a TXT document up to 1 MB.');return;}try{$('document').value=await file.text();$('filename').value=file.name;state.current=null;save();render();message(`Loaded ${file.name}. Select a matter and analyze the document.`);}catch{message('The document could not be read. Try pasting its text.');}};
+
+$('sample').onclick = () => sample();
+$('conflict').onclick = () => sample(true);
+$('analyze').onclick = analyze;
+$('start-document').onclick = startDocument;
+$('header-new').onclick = startDocument;
+$('more-samples').onclick = () => {
+  if (analyzing) return;
+  prepareDocument('home');
+  save();
+  render();
+  message('');
+  $('sample').focus({preventScroll:true});
+  window.scrollTo(0, 0);
+};
+if ($('upload-home')) $('upload-home').onclick = () => $('file').click();
+if ($('back-to-review')) $('back-to-review').onclick = () => {
+  if (returnToReview) {
+    openReview(returnToReview.review, returnToReview.fieldId);
+    focusField();
+  }
+};
+function focusField() {
+  const row = [...$('facts').children].find(item => item.dataset.factId === selectedFact);
+  const summary = row?.querySelector('summary');
+  if (!summary) return;
+  jumpedToSource = false;
+  if ($('back-to-field')) $('back-to-field').hidden = true;
+  summary.focus({preventScroll:true});
+  summary.scrollIntoView({block:'nearest', inline:'nearest'});
+}
+if ($('back-to-field')) $('back-to-field').onclick = focusField;
+$('edit-source').onclick = () => {
+  editingSource = !editingSource;
+  jumpedToSource = false;
+  renderReader(current());
+  renderSelection();
+  $(editingSource ? 'document' : 'source-reader').focus();
+};
+$('matter').onchange = () => {
+  state.current = null;
+  selectedFact = undefined;
+  jumpedToSource = false;
+  returnToReview = null;
+  editingSource = true;
+  save();
+  render();
+  message(workArea === 'editor' ? 'Matter changed. Analyze the document for this matter before reviewing.' : 'Switched matter.');
+};
+$('category').onchange = () => {
+  const review = current();
+  if (review) {
+    review.category = $('category').value;
+    log(review, 'Category updated', review.category);
+    save();
+  }
+  render();
+};
+$('filename').oninput = () => {
+  $('document-title').textContent = $('filename').value.trim() || 'Untitled document';
+};
+function showReviewer() {
+  const name = $('reviewer').value.trim();
+  const words = name.split(/\s+/);
+  optionalText('reviewer-label', name || 'Reviewer');
+  optionalText('reviewer-initials', name ? (words[0][0] + (words.length > 1 ? words.at(-1)[0] : '')).toUpperCase() : '–');
+}
+$('reviewer').oninput = showReviewer;
+showReviewer();
+$('file').onchange = async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  if (!/\.txt$/i.test(file.name) || file.size > 1000000) {
+    event.target.value = '';
+    message('Choose a TXT document up to 1 MB.');
+    return;
+  }
+  try {
+    const contents = await file.text();
+    prepareDocument('editor');
+    $('document').value = contents;
+    $('filename').value = file.name;
+    save();
+    render();
+    message(`Loaded ${file.name}. Select a matter and analyze the document.`);
+    $('document').focus();
+  } catch {
+    message('The document could not be read. Try pasting its text.');
+  }
+};
 $('export').onclick=()=>{const data={exportedAt:new Date().toISOString(),...state};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=node('a','');a.href=url;a.download='matter-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 restore();if(!storageAvailable)message('Browser storage unavailable. Export your review to keep your work.');
 
-$('print').onclick=()=>{document.querySelectorAll('details').forEach(item=>item.open=true);window.print();};
+$('print').onclick=()=>{const closed = [...document.querySelectorAll('details:not([open]):not(.field-row):not(.settings)')];
+  closed.forEach(item => item.open = true);
+  window.print();
+  closed.forEach(item => item.open = false);};
 $('backup').onchange=async event=>{
   const file=event.target.files[0];
   if(!file) return;
@@ -255,12 +672,30 @@ $('backup').onchange=async event=>{
 };
 $('remove').onclick=()=>{
   if($('remove-confirm').value!=='REMOVE') {message('Type REMOVE to confirm clearing this browser workspace.');return;}
-  try { localStorage.removeItem(key);state={reviews:[],current:null};$('document').value='';$('filename').value='';$('origin').value='';$('remove-confirm').value='';render();message('Browser workspace removed.'); }
+  try {
+    localStorage.removeItem(key);
+    state = {reviews:[], current:null};
+    prepareDocument('home');
+    $('remove-confirm').value = '';
+    render();
+    message('Browser workspace removed.');
+  }
   catch {message('Browser storage could not be cleared.');}
 };
 
-$('engine').onchange=()=>{$('ai-consent').hidden=$('engine').value!=='ai';$('fictional').checked=false;};
-$('document').oninput=()=>{$('fictional').checked=false;};
+$('engine').onchange = () => {
+  $('ai-consent').hidden = $('engine').value !== 'ai';
+  $('fictional').checked = false;
+  if (!current()) $('source-mode').textContent = $('engine').value === 'ai' ? 'On-device AI' : 'Rule-based extraction';
+};
+$('document').oninput = () => {
+  $('fictional').checked = false;
+  $('edit-source').hidden = !$('document').value;
+  if (current()) {
+    const changed = $('document').value !== current().text;
+    message(changed ? 'Source edited. Analyze the new text before reviewing details.' : '');
+  }
+};
 if(location.hostname==='127.0.0.1') {
   fetch('/api/config').then(response=>response.ok?response.json():null).then(config=>{
     if(config?.aiAvailable) $('mode-options').hidden=false;

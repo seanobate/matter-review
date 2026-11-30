@@ -2,309 +2,141 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A CEN 4010 prototype for source-linked review of fictional incoming documents.">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#173e35">
+  <meta name="description" content="Review incoming fictional case documents, verify their source, and build a matter record.">
   <title>Matter Review | CEN 4010</title>
-  <style>
-    :root {
-      color-scheme: light;
-      --canvas: #f5f4f0;
-      --paper: #fff;
-      --ink: #202c3a;
-      --muted: #536174;
-      --line: #d8dce0;
-      --quiet: #eceff2;
-      --nav: #1c2b3b;
-      --nav-text: #cbd6df;
-      --accent: #9c3b25;
-      --accent-hover: #7f2d1b;
-      --focus: #245e96;
-      --radius: .5rem;
-    }
-
-    *, *::before, *::after { box-sizing: border-box; }
-    [hidden] { display: none !important; }
-    body { margin: 0; color: var(--ink); background: var(--canvas); font: 1rem/1.5 "Source Sans 3", system-ui, sans-serif; }
-    a { color: #315a80; text-underline-offset: .2em; }
-    p { margin: 0; }
-    button, input, select, textarea { font: inherit; color: inherit; }
-    :is(a, button, input, select, textarea, summary):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-    .shell { display: grid; grid-template-columns: 13.5rem minmax(0, 1fr); min-height: 100vh; }
-    .sidebar { background: var(--nav); color: var(--nav-text); }
-    .sidebar-inner { position: sticky; top: 0; display: flex; flex-direction: column; min-height: 100vh; padding: 2rem 1rem 1.4rem; }
-    .identity { padding: 0 .75rem 1.5rem; }
-    .identity strong { display: block; color: #fff; font: 700 1.5rem/1.2 Georgia, serif; }
-    .identity span { display: block; margin-top: .35rem; font-size: .83rem; }
-    .nav { display: grid; gap: .3rem; }
-    .nav a { display: block; color: var(--nav-text); padding: .68rem .75rem; border-radius: .32rem; font-size: .92rem; text-decoration: none; }
-    .nav a:hover { background: #283b4d; color: white; }
-    .nav a[aria-current="page"] { background: #314457; box-shadow: inset 3px 0 #d79376; color: white; font-weight: 650; }
-    .sidebar a:focus-visible { outline-color: #e8ad97; }
-    .sidebar-footer { margin-top: auto; padding: 1.4rem .75rem 0; font-size: .83rem; }
-    .sidebar-footer a { display: block; color: var(--nav-text); margin-top: .5rem; }
-
-    .workspace { min-width: 0; }
-    .context {
-      display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .6rem 1.3rem;
-      border-bottom: 1px solid var(--line); background: var(--paper); padding: .85rem clamp(1.15rem, 3.2vw, 3rem);
-    }
-    .context .fields { width: min(100%, 29rem); gap: .55rem 1rem; }
-    .context label { margin-top: 0; }
-    .context .small { max-width: 16rem; padding-bottom: .25rem; }
-
-    .main-content { max-width: 85rem; padding: 2rem clamp(1.15rem, 3.2vw, 3rem) 3.2rem; margin-inline: auto; }
-    .page-title { margin: 0; font: 700 clamp(1.9rem, 4.3vw, 2.75rem)/1.13 Georgia, serif; letter-spacing: -.035em; }
-    .page-header { margin-bottom: 1.25rem; }
-    .page-header p { margin-top: .45rem; color: var(--muted); }
-    .samples {
-      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .65rem 1rem;
-      border: 1px solid #e2d4ca; border-left: solid .22rem var(--accent); background: #fbf6f1;
-      border-radius: .25rem var(--radius) var(--radius) .25rem; padding: .85rem 1rem; margin-bottom: 1.15rem;
-    }
-    .samples h2 { margin: 0 0 .12rem; font-size: 1rem; }
-    .samples p { font-size: .88rem; color: #5b5049; max-width: 29rem; }
-    .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
-    .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.15rem; align-items: start; }
-    .panel { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
-    .panel-header { padding: .8rem 1.1rem; border-bottom: 1px solid var(--line); background: #f9fafb; border-radius: var(--radius) var(--radius) 0 0; }
-    .panel-header h2 { margin: 0; font-size: 1.03rem; }
-    .panel-header label { margin: 0; }
-    .panel-body { padding: 1rem 1.1rem; }
-    .fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .45rem .75rem; }
-    .fields > * { min-width: 0; }
-    label { display: block; font-size: .875rem; font-weight: 650; margin: .7rem 0 .3rem; }
-    button, input, select, textarea { border: 1px solid #bbc4cf; border-radius: .32rem; background: #fff; }
-    button { cursor: pointer; font-size: .88rem; font-weight: 650; min-height: 2.3rem; padding: .38rem .7rem; }
-    button:hover { background: #f0f2f4; }
-    button.primary { color: white; background: var(--nav); border-color: var(--nav); }
-    button.primary:hover { background: #314457; }
-    .samples button.primary { background: var(--accent); border-color: var(--accent); }
-    .samples button.primary:hover { background: var(--accent-hover); }
-    button:disabled { opacity: .6; cursor: wait; }
-    input, select, textarea { padding: .44rem .6rem; width: 100%; min-height: 2.4rem; }
-    select { padding-right: .35rem; }
-    input[type="checkbox"] { width: auto; min-height: auto; }
-    textarea {
-      display: block; min-height: 15rem; resize: vertical; margin: 0; padding: .9rem 1rem;
-      font: .89rem/1.65 ui-monospace, monospace; background: #fcfcfa;
-    }
-    .small, .muted, .count { font-size: .85rem; color: var(--muted); }
-    .document-panel .actions { margin-top: 1rem; }
-    .topline, .fact-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .3rem .7rem; }
-    .fact { border-top: 1px solid var(--line); padding: .8rem 0; }
-    .fact:last-child { padding-bottom: .1rem; }
-    .fact-head { margin-bottom: .4rem; }
-    #metadata { padding: 0 0 .75rem; overflow-wrap: anywhere; }
-    #metadata:empty { display: none; }
-    #facts > .fact:first-child { border-top: 0; padding-top: 0; }
-    #metadata:not(:empty) ~ #facts > .fact:first-child { border-top: 1px solid var(--line); padding-top: .8rem; }
-    .badge { background: #eef1f4; color: #435163; font-size: .78rem; padding: .1rem .4rem; border-radius: .25rem; }
-    .badge.Approved, .badge.Corrected { background: #e2f1e7; color: #205a3a; }
-    .badge.Escalated { background: #fff0d9; color: #744606; }
-    .badge.Rejected { background: #f9e8e5; color: #852e26; }
-    .source {
-      display: block; width: 100%; margin: .4rem 0 .6rem; padding: .35rem .56rem; border: 0;
-      border-left: 2px solid #9aafc2; border-radius: 0; background: #f2f5f8; text-align: left;
-      font-size: .83rem; font-weight: 500; color: #304d69; overflow-wrap: anywhere; min-height: 2rem;
-    }
-    .source:hover { background: #e8eef4; }
-    .alert { background: #fff5e1; border-left: 3px solid #ae7425; color: #65420b; margin: .55rem 0; padding: .6rem .75rem; font-size: .875rem; }
-    .alert > button { margin-top: .35rem; }
-    .alert > button.source:last-child { margin-bottom: 0; }
-    .empty { color: var(--muted); padding: .75rem 0 1.4rem; }
-    #message:not(:empty) { margin: 0 0 1rem; padding: .55rem .75rem; border-left: 3px solid #7695b0; background: #eaf0f6; font-size: .875rem; }
-    .scroll { overflow-x: auto; }
-    table { border-collapse: collapse; width: 100%; font-size: .9rem; }
-    th, td { text-align: left; padding: .64rem; border-bottom: 1px solid var(--line); }
-    th { background: #f5f7f9; }
-    details { margin: .85rem 0 0; }
-    details[open] > summary { margin-bottom: .4rem; }
-    summary { cursor: pointer; font-size: .9rem; font-weight: 650; }
-    .record-tools, #library, #tasks .actions { margin-top: .8rem; }
-    #library .fact > button { margin-top: .5rem; }
-    #search { max-width: 34rem; }
-    @media (min-width: 66rem) {
-      .document-panel { position: sticky; top: .8rem; }
-    }
-    @media (max-width: 61rem) {
-      .shell { grid-template-columns: 11rem minmax(0, 1fr); }
-      .grid { grid-template-columns: minmax(0, 1fr); }
-      .context .small { max-width: none; }
-    }
-    @media (max-width: 45rem) {
-      .shell { display: block; }
-      .sidebar-inner { min-height: auto; position: static; padding: .9rem 1rem .65rem; }
-      .identity { padding: 0 0 .55rem; display: flex; align-items: baseline; gap: .6rem; }
-      .identity strong { font-size: 1.35rem; }
-      .identity span { margin: 0; }
-      .nav { display: flex; flex-wrap: wrap; gap: .25rem; }
-      .nav a { padding: .4rem .54rem; font-size: .84rem; }
-      .sidebar-footer { display: none; }
-      .main-content { padding-top: 1.3rem; }
-    }
-    @media (max-width: 27rem) {
-      .context .fields, .fields { grid-template-columns: minmax(0, 1fr); }
-      .panel-body, .panel-header { padding-inline: .8rem; }
-      .actions { gap: .4rem; }
-    }
-    @media print {
-      body { background: white; }
-      .shell, .grid, .view[hidden], button.source { display: block !important; }
-      .sidebar, .samples, #message, button:not(.source), details:not(.history), #file { display: none !important; }
-      .main-content { padding: 0; }
-      .panel { border: 0; }
-      .document-panel { position: static; }
-      .scroll { overflow: visible; }
-    }
-  </style>
+  <link rel="icon" href="assets/matter-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/bootstrap-components.css">
+  <link rel="stylesheet" href="workspace.css?v=59e9087455">
+  <link rel="stylesheet" href="records.css?v=6755ab71c8">
 </head>
 <body>
+  <a class="skip-link" href="#workspace-main">Skip to workspace</a>
   <div class="shell">
     <aside class="sidebar">
-      <div class="sidebar-inner">
-        <div class="identity"><strong>Matter Review</strong><span>CEN 4010</span></div>
+      <a class="identity" href="#review"><img src="assets/matter-icon.svg" alt="" width="38" height="42"><span>Matter Review</span></a>
+      <div class="rail-section">
+        <p class="rail-caption">Workspace</p>
         <nav class="nav" aria-label="Workspace">
-          <a href="#review" data-view="review" aria-current="page">Document review</a>
-          <a href="#saved" data-view="saved">Saved documents</a>
-          <a href="#follow-up" data-view="follow-up">Follow-up queue</a>
-          <a href="#approved" data-view="approved">Approved record</a>
+          <a href="#review" data-view="review" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#inbox"></use></svg><span>Document review</span></a>
+          <a href="#saved" data-view="saved"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#folder2-open"></use></svg><span>Saved documents</span><span id="nav-saved-count" class="nav-count"></span></a>
+          <a href="#follow-up" data-view="follow-up"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#flag"></use></svg><span>Follow-up queue</span><span id="nav-tasks-count" class="nav-count"></span></a>
+          <a href="#approved" data-view="approved"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#journal-text"></use></svg><span>Approved record</span></a>
         </nav>
-        <div class="sidebar-footer">
-          <a href="https://github.com/seanobate/matter-review">Source code</a>
-          <a href="https://github.com/seanobate/matter-review#run-with-on-device-ai">Run with on-device AI</a>
-        </div>
+      </div>
+      <div class="rail-bottom">
+        <p class="rail-caption">Project</p>
+        <a href="https://github.com/seanobate/matter-review"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#github"></use></svg>Source code</a>
+        <a href="https://github.com/seanobate/matter-review#run-with-on-device-ai"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#book"></use></svg>On-device AI guide</a>
+        <div class="rail-signature"><span class="signature-mark" aria-hidden="true"></span>CEN 4010 <span>Course prototype</span></div>
       </div>
     </aside>
-
     <div class="workspace">
-      <header class="context" aria-label="Review settings">
-        <div class="fields">
-          <div>
-            <label for="matter">Existing matter</label>
-            <select id="matter">
-              <option value="PI-1042">PI-1042 · Jordan Ellis</option>
-              <option value="PI-1086">PI-1086 · Morgan Reed</option>
-            </select>
+      <header class="topbar">
+        <nav aria-label="Breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item">Workspace</li><li class="breadcrumb-item active" aria-current="page" id="breadcrumb-view">Document review</li></ol></nav>
+        <details id="settings-toggle" class="settings">
+          <summary aria-label="Matter and reviewer settings"><span class="current-matter" id="topbar-matter">PI-1042</span><span id="reviewer-initials" class="avatar" aria-hidden="true">DR</span><span id="reviewer-label">Demo Reviewer</span><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#chevron-down"></use></svg></summary>
+          <div class="settings-body"><h2>Review settings</h2><label for="matter">Active matter</label>
+            <select id="matter"><option value="PI-1042">PI-1042 · Jordan Ellis</option><option value="PI-1086">PI-1086 · Morgan Reed</option></select>
+            <label for="reviewer">Reviewer name</label><input id="reviewer" value="Demo Reviewer" maxlength="100">
           </div>
-          <div>
-            <label for="reviewer">Reviewer name</label>
-            <input id="reviewer" value="Demo Reviewer" maxlength="100">
-          </div>
-        </div>
-        <p class="small">Fictional documents only. Reviews are saved in this browser.</p>
+        </details>
       </header>
-
-      <main class="main-content">
+      <main class="main-content" id="workspace-main" tabindex="-1">
+        <p id="print-matter"></p>
         <div id="message" role="status" aria-live="polite"></div>
         <section class="view" id="review" aria-labelledby="review-title">
-          <header class="page-header">
-            <h1 class="page-title" id="review-title">Incoming document review</h1>
-            <p>Check suggested details against the original document before approving them.</p>
+          <header class="page-header"><div><h1 id="review-title">Document review</h1><p id="review-caption">Verify incoming documents before adding details to the matter record.</p></div>
+            <button id="header-new" class="primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#plus-lg"></use></svg>New document</button>
           </header>
-
-          <section class="samples" aria-labelledby="sample-heading">
-            <div>
-              <h2 id="sample-heading">Sample bills</h2>
-              <p>Approve the first bill’s treatment date, then compare it with the second bill.</p>
-            </div>
-            <div class="actions">
-              <button class="primary" id="sample">Load fictional bill</button>
-              <button id="conflict">Load conflict example</button>
-            </div>
-          </section>
-
-          <div class="grid">
-            <section class="panel document-panel" aria-labelledby="document-heading">
-              <div class="panel-header"><h2 id="document-heading"><label for="document">Original document text</label></h2></div>
-              <div class="panel-body">
-                <textarea id="document" spellcheck="false" placeholder="Load a sample bill or paste a fictional document."></textarea>
-
-                <details>
-                  <summary>Upload a TXT file or edit intake details</summary>
-                  <label for="file">Upload a text document</label>
-                  <input type="file" id="file" accept=".txt,text/plain" aria-describedby="file-help">
-                  <div class="muted" id="file-help">TXT files up to 1 MB.</div>
-                  <div class="fields">
-                    <div>
-                      <label for="filename">Document name</label>
-                      <input id="filename" maxlength="160" placeholder="Pasted document">
-                    </div>
-                    <div>
-                      <label for="origin">Received from</label>
-                      <input id="origin" maxlength="200" placeholder="Fictional provider">
-                    </div>
-                  </div>
-                </details>
-
-                <div id="mode-options" hidden>
-                  <label for="engine">Extraction mode</label>
-                  <select id="engine"><option value="rules">Rules</option><option value="ai">On-device AI</option></select>
-                  <label id="ai-consent" hidden><input id="fictional" type="checkbox"> I confirm this document is fictional.</label>
-                </div>
-                <label for="category">Document category</label>
-                <select id="category">
-                  <option>Other</option><option>Medical Bill</option><option>Medical Record</option>
-                  <option>Insurance Correspondence</option><option>Client Communication</option>
-                </select>
-                <div class="actions">
-                  <button class="primary" id="analyze">Analyze document</button>
-                  <button id="clear">New review</button>
-                </div>
+          <div id="intake-home">
+            <section class="case-cover" aria-labelledby="case-client">
+              <div class="cover-copy">
+                <div class="case-index"><span class="index-rule" aria-hidden="true"></span>Active matter</div>
+                <h2 id="case-client">Jordan Ellis</h2>
+                <span class="case-ref" id="case-id">PI-1042</span>
+                <div class="case-counts"><a href="#saved"><strong id="case-doc-count">0</strong> Saved documents</a><a href="#follow-up"><strong id="case-task-count">0</strong> Open follow-ups</a></div>
               </div>
+              <div class="file-scene" aria-hidden="true"><div class="drafting-grid"></div><div class="file-assembly">
+                <div class="folder-back"></div><div class="insert insert-a"></div><div class="insert insert-b"><span></span></div>
+                <div class="folder-front"><div class="folder-label"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#folder2"></use></svg><span>Matter file</span></div><div class="folder-lines"></div><div class="folder-binding"></div></div>
+                <div class="clip"></div>
+              </div></div>
             </section>
-
-            <section class="panel" aria-labelledby="suggestions-heading">
-              <div class="panel-header topline"><h2 id="suggestions-heading">Suggested details</h2><span id="count" class="count"></span></div>
-              <div class="panel-body">
-                <div id="metadata" class="muted"></div>
-                <div id="warnings"></div>
-                <div id="facts"></div>
-              </div>
-            </section>
+            <div class="intake-layout">
+              <section class="sample-list" aria-labelledby="sample-heading">
+                <header><h2 id="sample-heading">Sample documents</h2><p>Approve the therapy bill’s treatment date, then compare the follow-up bill.</p><p id="sample-matter-note" hidden>Both samples open Jordan Ellis’s matter (PI-1042).</p></header>
+                <button id="sample" class="sample-row" aria-label="Load fictional bill: Therapy bill">
+                  <span class="doc-tile"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#file-earmark-text"></use></svg></span>
+                  <span class="sample-info"><strong>Therapy bill</strong><small>Verify the provider, treatment date, and amount.</small></span>
+                  <span class="open-label">Open bill</span>
+                </button>
+                <button id="conflict" class="sample-row" aria-label="Load conflict example: Follow-up bill">
+                  <span class="doc-tile ochre"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#file-earmark-diff"></use></svg></span>
+                  <span class="sample-info"><strong>Follow-up bill</strong><small>Compare a different treatment date and amount.</small></span>
+                  <span class="open-label">Open bill</span>
+                </button>
+              </section>
+              <section class="import-pane" aria-labelledby="import-heading">
+                <div class="upload-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#upload"></use></svg></div>
+                <h2 id="import-heading">Use your own text</h2>
+                <p>Choose a fictional TXT file up to 1 MB or paste its contents.</p>
+                <div class="actions"><button id="upload-home" class="secondary">Choose file</button><button id="start-document" class="text-button">Paste text</button></div>
+              </section>
+            </div>
+            <div class="privacy-note"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#shield-check"></use></svg><span>Fictional documents only. Reviews are saved in this browser.</span></div>
+          </div>
+          <div id="review-editor" hidden>
+            <div class="editor-line"><button class="text-button" id="more-samples"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#files"></use></svg>Sample documents</button><span id="source-mode"></span></div>
+            <div class="editor-grid">
+              <section class="panel source-panel" aria-labelledby="document-heading">
+                <header class="panel-heading"><h2 id="document-heading"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#file-earmark-text"></use></svg>Source document</h2><button id="edit-source" class="quiet">Edit text</button></header>
+                <div class="document-mat"><div class="paper"><div class="paper-type" id="source-category"></div><h3 id="document-title">New document</h3>
+                  <div id="source-reader" tabindex="-1" aria-label="Original document text" hidden></div>
+                  <label for="document" class="sr-only">Original document text</label><textarea id="document" spellcheck="false" placeholder="Paste fictional document text here…"></textarea>
+                </div></div>
+                <div class="source-settings">
+                  <button class="quiet" id="back-to-field" hidden>Back to field</button>
+                  <button id="back-to-review" class="quiet" hidden>Return to comparison</button>
+                  <details id="intake-details"><summary>Document details and file upload</summary><label for="file">Upload a text document</label><input type="file" id="file" accept=".txt,text/plain" aria-describedby="file-help"><p class="muted" id="file-help">Fictional TXT files up to 1 MB.</p>
+                    <label for="filename">Document name</label><input id="filename" maxlength="160" placeholder="Pasted document"><label for="origin">Received from</label><input id="origin" maxlength="200" placeholder="Fictional provider">
+                    <label for="category">Document category</label><select id="category"><option>Other</option><option>Medical Bill</option><option>Medical Record</option><option>Insurance Correspondence</option><option>Client Communication</option></select>
+                    <p id="metadata" class="muted"></p>
+                  </details>
+                  <div id="mode-options" hidden><label for="engine">Extraction mode</label><select id="engine"><option value="rules">Rules</option><option value="ai">On-device AI</option></select><label id="ai-consent" hidden><input id="fictional" type="checkbox"> I confirm this document is fictional.</label></div>
+                  <div class="actions"><button class="primary" id="analyze">Analyze document</button></div>
+                </div>
+              </section>
+              <section class="panel inspector" aria-labelledby="suggestions-heading">
+                <div class="panel-heading"><h2 id="suggestions-heading"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#list-check"></use></svg>Suggested details</h2><span id="count" class="count"></span></div>
+                <div class="progress-wrap"><label for="review-progress" id="progress-label">Review progress</label><progress id="review-progress" max="1" value="0"></progress></div>
+                <div id="warnings"></div><div id="facts"></div>
+              </section>
+            </div>
           </div>
         </section>
-
         <section class="view" id="saved" aria-labelledby="saved-heading" hidden>
-          <header class="page-header"><h1 class="page-title" id="saved-heading">Saved documents</h1></header>
-          <div class="panel panel-body">
-            <label for="search">Find a document in this matter</label>
-            <input id="search" type="search" placeholder="Search by name, category, or text">
-            <div id="library" class="scroll"></div>
-            <details>
-              <summary>Restore an exported backup</summary>
-              <p class="small">Adds documents whose IDs are absent from this browser.</p>
-              <label for="backup">Matter Review JSON backup</label>
-              <input id="backup" type="file" accept=".json,application/json">
-            </details>
-          </div>
+          <header class="page-header"><div><h1 id="saved-heading">Saved documents</h1><p>Reopen a review or find a source in the selected matter.</p></div></header>
+          <section class="panel secondary-view"><label for="search">Search documents</label><div class="search-box"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#search"></use></svg><input id="search" type="search" placeholder="Name, category, or document text"></div><div id="library"></div>
+            <details><summary>Restore an exported backup</summary><p>Add documents whose IDs are absent from this browser.</p><label for="backup">Matter Review JSON backup</label><input id="backup" type="file" accept=".json,application/json"></details>
+          </section>
         </section>
-
         <section class="view" id="follow-up" aria-labelledby="follow-up-heading" hidden>
-          <header class="page-header"><h1 class="page-title" id="follow-up-heading">Follow-up queue</h1></header>
-          <div class="panel panel-body"><div id="tasks"></div></div>
+          <header class="page-header"><div><h1 id="follow-up-heading">Follow-up queue</h1><p>Assign and resolve details flagged during review.</p></div></header>
+          <div class="panel secondary-view"><div id="tasks"></div></div>
         </section>
-
         <section class="view" id="approved" aria-labelledby="approved-heading" hidden>
-          <header class="page-header"><h1 class="page-title" id="approved-heading">Approved matter record</h1></header>
-          <div class="panel panel-body">
-            <div id="record" class="scroll"></div>
-            <div class="actions record-tools"><button id="export">Export backup</button><button id="print">Print review</button></div>
-            <details class="history">
-              <summary>Review history</summary>
-              <div id="history" class="scroll"></div>
-            </details>
-            <details>
-              <summary>Remove this browser workspace</summary>
-              <p class="small">Export a backup if you need to keep your reviews. Type REMOVE to clear the saved workspace.</p>
-              <label for="remove-confirm">Confirmation</label>
-              <input id="remove-confirm" autocomplete="off">
-              <button id="remove">Remove saved workspace</button>
-            </details>
+          <header class="page-header"><div><h1 id="approved-heading">Approved record</h1><p>Review the accepted values, their sources, and the decisions behind them.</p></div></header>
+          <div class="panel secondary-view"><div id="record" class="scroll"></div><div class="actions record-tools"><button id="export">Export backup</button><button id="print">Print review</button></div>
+            <details class="history"><summary>Review history</summary><div id="history" class="scroll"></div></details>
+            <details><summary>Remove this browser workspace</summary><p>Export a backup if you need to keep your reviews. Type REMOVE to clear the saved workspace.</p><label for="remove-confirm">Confirmation</label><input id="remove-confirm" autocomplete="off"><button id="remove">Remove saved workspace</button></details>
           </div>
         </section>
       </main>
+      <footer class="mobile-project"><a href="https://github.com/seanobate/matter-review">Source code</a><a href="https://github.com/seanobate/matter-review#run-with-on-device-ai">On-device AI guide</a></footer>
     </div>
   </div>
-  <script type="module" src="app.js?v=89cd6a344e"></script>
+  <script type="module" src="app.js?v=c93d383d4d"></script>
 </body>
 </html>
