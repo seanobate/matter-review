@@ -53,7 +53,7 @@ createServer(async (request, response) => {
   if (request.headers.host !== `127.0.0.1:${port}`) return json(response, 403, {error: 'Unexpected local host.'});
   if (request.method === 'POST' && request.url === '/api/extract') return analyze(request, response);
   if (request.method === 'GET' && request.url === '/api/config') return json(response, 200, {aiAvailable: localModelAvailable});
-  const asset = request.method === 'GET' && assets.get(request.url);
+  const asset = request.method === 'GET' && assets.get(request.url.split('?', 1)[0]);
   if (!asset) return json(response, 404, {error: 'Not found.'});
   try {
     const content = await readFile(new URL(`../dist/${asset[0]}`, import.meta.url));
