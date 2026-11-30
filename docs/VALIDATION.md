@@ -15,3 +15,5 @@ The checks use fictional documents. The browser run used Node.js on the local ma
 | NFR09–10 backup and audit | Test a valid older backup, duplicate IDs, and invalid source or task references. Inspect the human review history. | A compatible backup passed validation. Invalid backups were rejected. History records who, when, and the action. |
 
 Run all 12 automated checks with `node --test tests/*.test.mjs`. The [README](../README.md) gives the browser workflow and commands for repeating it.
+
+[Browser evidence](evidence/matter-review-demo.jpg) shows the flagged date, completed follow-up, duplicate warning, and approved record after reload.
