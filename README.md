@@ -16,15 +16,18 @@ node server/server.mjs
 
 Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The app starts in Rules mode and can be demonstrated offline. If the port is in use, set `PORT` before starting the server and use the printed address.
 
-### Run with AI extraction
+### Run with on-device AI
 
-Use an OpenAI API project with model access. Put your key in the ignored `.env.local` file as `OPENAI_API_KEY`, or configure it in your shell's environment. The default model is `gpt-4.1-mini`. Set `OPENAI_MODEL` to change it to an available model that supports structured outputs.
+Live extraction uses Apple’s Foundation Models framework. It requires an Apple silicon Mac with macOS 26 or later, Apple Intelligence enabled and ready, and a matching macOS SDK from Xcode. Inference runs on the Mac without API credentials, credits, or cloud calls. The hosted demo and other operating systems use Rules mode.
 
 ```sh
-node --env-file=.env.local server/server.mjs
+mkdir -p .build
+swiftc -parse-as-library server/local-model.swift -o .build/matter-review-model
+.build/matter-review-model --check
+node server/server.mjs
 ```
 
-Choose **OpenAI** under **Extraction mode**, load a fictional sample, confirm that it can be sent to OpenAI, then select **Analyze document**. That mode sends the current document text to the Responses API. The key remains on the local server. The static hosted demo provides Rules mode. [OpenAI Structured Outputs documentation](https://developers.openai.com/api/docs/guides/structured-outputs)
+In the app, choose **On-device AI** under **Extraction mode**, load a fictional bill, confirm it is fictional, and select **Analyze document**. If Apple Intelligence or the helper is unavailable, the app starts in Rules mode. On-device AI accepts up to 4,000 characters per document. [Apple Foundation Models documentation](https://developer.apple.com/documentation/FoundationModels/generating-content-and-performing-tasks-with-foundation-models)
 
 ## Demo walkthrough
 
@@ -32,7 +35,7 @@ Choose **OpenAI** under **Extraction mode**, load a fictional sample, confirm th
 2. Load the **Conflict example**. Compare its treatment date against the earlier source. Return to the conflict example, escalate its date, and open the follow-up queue. Add an owner, due date, and resolution note, then complete it.
 3. Reopen the document from **Saved documents** and analyze it again in the same mode. The existing review opens and no extra record is created.
 4. Upload [the fictional bill with missing fields](samples/fictional-missing-fields.txt). Check that the missing provider and treatment date are flagged. Edit its matter line to an unmatched ID and analyze it again to demonstrate the matter confirmation step.
-5. Reload the page and confirm the records and follow-ups persist. Use **Export backup** to save JSON. **Restore an exported backup** adds documents with new IDs and preserves existing records.
+5. Reload the page and confirm the records and follow-ups persist. Use **Export backup** to save JSON. **Restore an exported backup** adds documents whose IDs are absent and preserves existing records.
 
 The [sample directory](samples/) contains fictional TXT files. Use fictional data throughout. Review data is stored in the current browser. Use the workspace removal control to clear it after the demo.
 
@@ -44,7 +47,7 @@ The design adapts the course's **Document Intelligence Agentic AI Pipeline**. Th
 flowchart LR
   A[TXT intake and metadata] --> B{Extraction mode}
   B --> C[Local rules]
-  B --> D[Loopback server and OpenAI]
+  B --> D[Loopback server and Apple Foundation Models]
   D --> E[Validate quote and candidate value]
   C --> F[Review workbench]
   E --> F
@@ -62,7 +65,7 @@ flowchart LR
 node --test tests/*.test.mjs
 ```
 
-The automated checks cover extraction, source offsets, missing fields, duplicates, discrepancy filtering, backup validation, and successful and failed model response handling with a simulated provider. See the [validation record](docs/VALIDATION.md) for the browser checks and observed limitations.
+The automated checks cover extraction, source offsets, missing fields, duplicates, discrepancy filtering, backup validation, and valid and failed model response handling with a test double. See the [validation record](docs/VALIDATION.md) for the browser checks and observed limitations.
 
 ## Scope and limits
 

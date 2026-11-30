@@ -13,8 +13,8 @@ Manual checklists preserve human control but duplicate work. A general-purpose c
 | A review restored after a reload could become detached from the saved review list. | Resolve the active review to the stored document ID. Decisions made after reload update the same record. |
 | Matching a field name across all documents produced unnecessary warnings. | Compare treatment data with the same provider and document category within a matter. Label differences as possible discrepancies. |
 | A missing field could consume the next line when a regular expression accepted any whitespace. | Restrict field separators to horizontal whitespace and flag missing expected fields. |
-| Potential model outputs can look authoritative and contain incorrect details. | Limit the API to a strict schema and verify the quote and value against the original text. Return only pending candidates without model access to actions or the record. |
-| The private hosted link limits instructor access and a live model needs credentials. | Provide a dependency-free local demo, fictional fixtures, a rules mode, and optional local model service. |
+| Potential model outputs can look authoritative and contain incorrect details. | Use guided generation with a fixed schema and verify the quote and value against the original text. Return only pending candidates without model access to actions or the record. |
+| A cloud API required available credit. The project must have zero API cost. | Run guided extraction through Apple Foundation Models on a compatible Mac. Keep the portable Rules path for reviewers without this hardware and SDK. |
 
 ## Material AI assistance
 

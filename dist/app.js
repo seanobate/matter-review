@@ -41,7 +41,7 @@ function decide(fact,status,input) {
   save();render();if(storageAvailable) message('Review decision saved.');
 }
 function render() {
-  const review=current(); $('metadata').textContent=review ? `${review.filename || 'Pasted document'} · Received ${new Date(review.createdAt).toLocaleString()} · Uploaded by ${review.uploader || 'Not recorded in earlier version'} · From ${review.origin || 'Not recorded'} · ${review.engine === 'openai' ? 'AI extraction' : 'Rule-based extraction'}` : ''; $('facts').replaceChildren(); $('warnings').replaceChildren();
+  const review=current(); $('metadata').textContent=review ? `${review.filename || 'Pasted document'} · Received ${new Date(review.createdAt).toLocaleString()} · Uploaded by ${review.uploader || 'Not recorded in earlier version'} · From ${review.origin || 'Not recorded'} · ${review.engine === 'on-device' ? 'On-device AI' : review.engine === 'openai' ? 'Earlier AI extraction' : 'Rule-based extraction'}` : ''; $('facts').replaceChildren(); $('warnings').replaceChildren();
   $('count').textContent=review ? `${review.facts.filter(f=>f.status==='Pending Review').length} pending` : '';
   if(!review) $('facts').append(node('div','Load a sample or upload a text document to begin.','empty'));
   else {
@@ -169,13 +169,13 @@ async function analyze() {
   const origin=$('origin').value.trim();
   const uploader=$('reviewer').value.trim();
   const ai=$('engine').value==='ai';
-  const engine=ai?'openai':'pattern-based';
+  const engine=ai?'on-device':'pattern-based';
   const existing=state.reviews.find(r=>normalizeDocument(r.text)===normalizeDocument(text) && r.matter===matter && (r.engine || 'pattern-based')===engine);
   if(existing){state.current=existing;save();restore();message('Duplicate detected. Opened the saved review instead of creating another copy.');return;}
   let result;
   if(ai) {
     if(!$('fictional').checked) { message('Confirm that the text is fictional before using AI.'); return; }
-    if(text.length>16000) { message('AI mode supports up to 16,000 characters.'); return; }
+    if(text.length>4000) { message('AI mode supports up to 4,000 characters.'); return; }
     analyzing=true;
     $('analyze').disabled=true;
     message('Extracting candidate details…');
@@ -184,7 +184,7 @@ async function analyze() {
       const data=await response.json();
       if(!response.ok) {message(data.error || 'AI extraction could not finish.');return;}
       result=data;
-    } catch { message('AI service could not be reached. Retry or choose Rules.'); return; }
+    } catch { message('The local AI service could not be reached. Retry or choose Rules.'); return; }
     finally { analyzing=false; $('analyze').disabled=false; }
     if(text!==$('document').value || matter!==$('matter').value) {
       message('Document or matter changed during extraction. Analyze the current selection.');

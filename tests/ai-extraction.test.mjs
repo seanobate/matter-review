@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {extractWithOpenAI, validateCandidates} from '../server/ai-extraction.mjs';
+import {extractWithLocalModel, validateCandidates} from '../server/ai-extraction.mjs';
 
 const document = 'Client Jordan Ellis paid $325.00.';
 const candidate = {label: 'Amount', value: '$325.00', quote: document};
@@ -18,20 +18,14 @@ test('drops invented, mismatched, repeated and unsupported source claims', () =>
   ];
   assert.equal(validateCandidates(`${document} Ellis`, {category: 'Medical Bill', facts}).facts.length, 0);
 });
-test('parses structured model output and disables response storage', async () => {
-  const fetcher = async (url, options) => {
-    assert.equal(url, 'https://api.openai.com/v1/responses');
-    const body = JSON.parse(options.body);
-    assert.equal(body.store, false);
-    assert.equal(body.text.format.strict, true);
-    return Response.json({status: 'completed', output: [{type: 'message', content: [{
-      type: 'output_text', text: JSON.stringify({category: 'Medical Bill', facts: [candidate]})
-    }]}]});
+test('parses on-device output and passes the exact source text to the model', async () => {
+  const generate = async input => {
+    assert.equal(input, document);
+    return JSON.stringify({category: 'Medical Bill', facts: [candidate]});
   };
-  assert.equal((await extractWithOpenAI(document, {apiKey: 'mock-key', model: 'mock', fetcher})).facts.length, 1);
+  assert.equal((await extractWithLocalModel(document, generate)).facts.length, 1);
 });
-test('rejects refusals and provider errors before any review is saved', async () => {
-  for (const response of [new Response('', {status: 429}), Response.json({status: 'completed',output: [{type: 'message',content: [{type: 'refusal'}]}]})]) {
-    await assert.rejects(extractWithOpenAI(document, {apiKey: 'mock-key', model: 'mock', fetcher: async () => response}));
-  }
+test('rejects unavailable models and malformed output before a review is saved', async () => {
+  await assert.rejects(extractWithLocalModel(document, async () => {throw new Error('unavailable');}));
+  await assert.rejects(extractWithLocalModel(document, async () => 'not JSON'));
 });

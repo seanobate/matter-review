@@ -1,11 +1,11 @@
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
-import {extractWithOpenAI, maxModelText} from './ai-extraction.mjs';
+import {extractWithLocalModel, isLocalModelAvailable, maxModelText} from './ai-extraction.mjs';
 
 const port = Number(process.env.PORT || 4173);
 const origin = `http://127.0.0.1:${port}`;
-const apiKey = process.env.OPENAI_API_KEY;
-const model = process.env.OPENAI_MODEL || 'gpt-4.1-mini';
+const localModelAvailable = await isLocalModelAvailable();
+let modelBusy = false;
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
   ['/index.html', ['index.html', 'text/html']],
@@ -23,7 +23,7 @@ async function analyze(request, response) {
   if (request.headers.origin !== origin || request.headers['content-type'] !== 'application/json') {
     return json(response, 403, {error: 'Open the app at its printed local address.'});
   }
-  if (!apiKey) return json(response, 503, {error: 'AI extraction is unavailable. Use rules or configure a local API key.'});
+  if (!localModelAvailable) return json(response, 503, {error: 'On-device AI is unavailable. Use Rules or set up the local model and restart.'});
   let body = '';
   request.setEncoding('utf8');
   for await (const chunk of request) {
@@ -34,13 +34,17 @@ async function analyze(request, response) {
   try { input = JSON.parse(body); }
   catch { return json(response, 400, {error: 'Invalid request body.'}); }
   if (input?.fictional !== true || typeof input.text !== 'string' || !input.text.trim() || input.text.length > maxModelText) {
-    return json(response, 400, {error: 'Confirm fictional content and use up to 16,000 characters.'});
+    return json(response, 400, {error: 'Confirm fictional content and use up to 4,000 characters.'});
   }
+  if (modelBusy) return json(response, 409, {error: 'The local model is working on another document. Try again shortly.'});
+  modelBusy = true;
   try {
-    const result = await extractWithOpenAI(input.text, {apiKey, model});
+    const result = await extractWithLocalModel(input.text);
     json(response, 200, result);
   } catch {
-    json(response, 502, {error: 'AI extraction could not finish. Retry or use rules.'});
+    json(response, 502, {error: 'On-device extraction could not finish. Try a shorter document or choose Rules.'});
+  } finally {
+    modelBusy = false;
   }
 }
 
@@ -48,7 +52,7 @@ createServer(async (request, response) => {
   response.setHeader('X-Content-Type-Options', 'nosniff');
   if (request.headers.host !== `127.0.0.1:${port}`) return json(response, 403, {error: 'Unexpected local host.'});
   if (request.method === 'POST' && request.url === '/api/extract') return analyze(request, response);
-  if (request.method === 'GET' && request.url === '/api/config') return json(response, 200, {aiAvailable: Boolean(apiKey)});
+  if (request.method === 'GET' && request.url === '/api/config') return json(response, 200, {aiAvailable: localModelAvailable});
   const asset = request.method === 'GET' && assets.get(request.url);
   if (!asset) return json(response, 404, {error: 'Not found.'});
   try {
@@ -58,4 +62,4 @@ createServer(async (request, response) => {
   } catch {
     json(response, 500, {error: 'App file could not be loaded.'});
   }
-}).listen(port, '127.0.0.1', () => console.log(`Matter Review at ${origin} (AI mode ${apiKey ? 'configured' : 'unavailable'})`));
+}).listen(port, '127.0.0.1', () => console.log(`Matter Review at ${origin} (AI mode ${localModelAvailable ? 'available on device' : 'unavailable'})`));
