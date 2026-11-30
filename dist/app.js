@@ -89,11 +89,34 @@ function render() {
   $('history').replaceChildren(table(['Time','Reviewer','Action','Detail'],history));
 }
 
+const views = [...document.querySelectorAll('.view')];
+const viewLinks = [...document.querySelectorAll('[data-view]')];
+
+function showView(viewName) {
+  const activeView = views.find(view => view.id === viewName) || $('review');
+  for (const view of views) view.hidden = view !== activeView;
+  for (const link of viewLinks) {
+    if (link.dataset.view === activeView.id) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+}
+
+window.addEventListener('hashchange', () => {
+  showView(location.hash.slice(1));
+  window.scrollTo(0, 0);
+});
+showView(location.hash.slice(1));
+
 function openReview(review) {
   state.current=review;
   save();
   restore();
   message('Opened saved review.');
+  if ($('review').hidden) {
+    showView('review');
+    history.pushState(null, '', '#review');
+    window.scrollTo(0, 0);
+  }
   $('document').focus();
 }
 function showSource(review,fact) {
