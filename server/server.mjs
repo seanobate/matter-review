@@ -19,6 +19,8 @@ const assets = new Map([
     return [`/${file}`, [file, 'image/webp']];
   }),
   ['/records.css', ['records.css', 'text/css']],
+  ['/theme.css', ['theme.css', 'text/css']],
+  ['/feedback.css', ['feedback.css', 'text/css']],
   ['/tasks.css', ['tasks.css', 'text/css']],
   ['/workspace.css', ['workspace.css', 'text/css']],
   ['/assets/bootstrap-components.css', ['assets/bootstrap-components.css', 'text/css']],

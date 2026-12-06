@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {extract} from '../dist/extract.mjs';
-import {findConflicts,missingFields,validateBackup,normalizeDocument} from '../dist/review-model.mjs';
+import {dateGap,findConflicts,missingFields,validateBackup,normalizeDocument} from '../dist/review-model.mjs';
 const text='MEDICAL BILL\nMatter: PI-1042\nPatient: Jordan Ellis\nProvider: Harbor Therapy\nTreatment date: 2026-10-12\nAmount: $325.00';
 function review(id='a',source=text) {
   const result=extract(source);
@@ -36,4 +36,15 @@ test('rejects corrupt source references and duplicate IDs',()=>{
 test('rejects invalid task relationships and statuses',()=>{
   const r=review();r.tasks=[{id:'t',factId:'missing',title:'x',owner:'',due:'',notes:'',createdAt:'now',status:'Open'}];
   assert.throws(()=>validateBackup({reviews:[r]}));
+});
+
+test('date comparison counts exact calendar days and skips invalid or ambiguous dates', () => {
+  assert.equal(dateGap('2026-10-12', '2026-10-19'), 7);
+  assert.equal(dateGap('2026-10-19', '2026-10-12'), 7);
+  assert.equal(dateGap('2026-10-12', '2026-10-12'), 0);
+  assert.equal(dateGap('2024-02-28', '2024-03-01'), 2);
+  assert.equal(dateGap('2026-03-08', '2026-03-09'), 1);
+  for (const value of ['2026-02-29', '2026-00-12', '10/12/26', '', '2026-10-12T06:30Z']) {
+    assert.equal(dateGap(value, '2026-10-12'), null);
+  }
 });
