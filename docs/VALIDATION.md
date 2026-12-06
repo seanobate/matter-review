@@ -2,7 +2,7 @@
 
 ## Current review flow
 
-All checks use fictional documents. For the shorter [walkthrough](../README.md#demo-walkthrough), signed-out Chrome ran MiniLM on the [public build](https://github.com/seanobate/matter-review/commit/289ba11) at widths of 1280, 390 and 320 pixels. These are browser viewports. All three passed. An earlier build needed a longer navigation timeout after deployment. The checks do not establish ease of use for office staff.
+All checks use fictional documents. For the shorter [walkthrough](../README.md#demo-walkthrough), signed-out Chrome ran MiniLM on the [public build](https://github.com/seanobate/matter-review/commit/e3a194e) at widths of 1280, 390 and 320 pixels. These are browser viewports. All three passed. The bill artwork and both heading fonts loaded from the same origin. The pages fit at all three widths. The checks do not establish ease of use for office staff.
 
 | Check | Observed result |
 | --- | --- |
@@ -34,7 +34,7 @@ In separate local checks the live Apple model ran on two sample bills and three 
 
 Run all 17 automated checks with `node --test tests/*.test.mjs`. The [README](../README.md) gives the browser workflow and commands for repeating it.
 
-[On-device browser evidence](evidence/matter-review-on-device-demo.jpg) shows the second fictional bill, an escalated discrepancy, and a completed follow-up after reload.
+[Earlier on-device browser evidence](evidence/matter-review-on-device-demo.jpg) shows the second fictional bill, an escalated discrepancy, and a completed follow-up after reload.
 
 The [public browser demo](https://seanobate.github.io/matter-review/) also passed source highlighting, approval, discrepancy detection, escalation, and persistence after reload. The earlier run used Rules mode.
 

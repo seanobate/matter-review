@@ -52,7 +52,9 @@ On wide screens the highlighted document sits beside the suggested fields. On ph
 | [GOV.UK summary list](https://design-system.service.gov.uk/components/summary-list/) | Keep the label, value, written status, and actions for a field together. Each action has a field-specific accessible name. |
 | [USWDS file input](https://designsystem.digital.gov/components/file-input/) | Use a labeled native file chooser and put the accepted file type and size next to it. |
 
-The app bundles selected Bootstrap component styles, Bootstrap Icons and the Public Sans font. The new select, button and list styles use a CSS cascade layer so workspace styles take precedence. These assets work offline with the local server. [Asset sources and licenses](../dist/assets/SOURCES.md)
+During the redesign, Codex helped draw the two fictional bills and style the index tabs. On a small screen the drawing drops the fine print and enlarges the dates. The illustration is decorative. When a reviewer opens a bill, the highlighted line in the original text is the source for the decision. The tabs and paper layout continue through Saved, Follow-ups and Approved.
+
+The app bundles selected Bootstrap component styles, Bootstrap Icons, Public Sans for controls and Fraunces for headings. The new select, button and list styles use a CSS cascade layer so workspace styles take precedence. These assets work offline with the local server. [Asset sources and licenses](../dist/assets/SOURCES.md)
 
 ## Free public inference
 
