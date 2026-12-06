@@ -27,9 +27,20 @@ A broad case-management system, a free-form AI summary, and automatic approval w
 
 ## Document review interface
 
-The opening screen puts both sample bills in one case file and groups paste and file intake below it. The navigation shows saved document and follow-up counts for the selected matter.
+During the initial walkthrough, the project owner found that typing a name and moving through separate screens took too many steps. Codex helped shorten the path between checking a date and assigning a follow-up. Evaluation by injury office staff remains open.
 
-In the earlier layout the reviewer had to find the date among five fields and return to the menu for the next bill. The two built-in bills now open at the treatment date. An approved first date reveals a shortcut to the comparison. An escalated field links to the follow-up queue. On wide screens the highlighted document sits beside the fields. On phones the sample date includes its source line above the editable value. Unedited samples get this treatment without changing the stored order or making any decision for the reviewer.
+The case menu holds the case, reviewer name and extraction mode. **Demo Reviewer** is a prefilled label for the history. It grants no permissions. The four main destinations are **Review**, **Saved**, **Follow-ups** and **Approved**. Built-in examples can start analysis immediately in Browser AI or Rules. New or edited text requires confirmation that it is fictional before AI analysis.
+
+The shortcuts combine a decision with navigation. Each has a specific limit.
+
+| Action | Result and limit |
+| --- | --- |
+| **Approve date & compare** | On the first therapy bill, approve the date and open the second bill. Other fields stay pending. Both dates appear in the comparison. **Earlier source** opens the first bill and **Return to comparison** brings back the second. |
+| **Flag for follow-up** | Record the escalation and open the task. A reviewer may choose a name from the assignee list or leave it unassigned. The due date is optional. |
+| **Mark completed** | Require a note and offer **View approved record**. Completing the task does not approve the flagged date. |
+| **Try a wrong case ID** | Open an incomplete bill marked PI-9999 under PI-1042. Approval of even a correctly quoted amount is blocked. **Confirm selected case** records a manual decision about the case and leaves the field pending. |
+
+On wide screens the highlighted document sits beside the suggested fields. On phones the quoted line stays close to the editable value. The two unedited bills open at the treatment date. The wrong-ID example opens at the amount so the reviewer can test the approval check. The saved order of the fields stays the same.
 
 | Reference | Choice in Matter Review |
 | --- | --- |
@@ -37,7 +48,7 @@ In the earlier layout the reviewer had to find the date among five fields and re
 | [GOV.UK summary list](https://design-system.service.gov.uk/components/summary-list/) | Keep the label, value, written status, and actions for a field together. Each action has a field-specific accessible name. |
 | [USWDS file input](https://designsystem.digital.gov/components/file-input/) | Use a labeled native file chooser and put the accepted file type and size next to it. |
 
-The app includes Bootstrap breadcrumbs and status badges, Bootstrap Icons, and the Public Sans font. The assets are bundled with the project so the local demo can run offline. [Asset sources and licenses](../dist/assets/SOURCES.md)
+The app bundles selected Bootstrap component styles, Bootstrap Icons and the Public Sans font. The new select, button and list styles use a CSS cascade layer so workspace styles take precedence. These assets work offline with the local server. [Asset sources and licenses](../dist/assets/SOURCES.md)
 
 ## Free public inference
 

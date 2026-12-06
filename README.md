@@ -1,16 +1,27 @@
 # Matter Review
 
-Matter Review is the CEN 4010 prototype **AI Assisted Incoming Document Review**. It demonstrates how staff in the course’s Injury Law Office scenario could review bills and other incoming documents for an existing matter. The reviewer can inspect each suggestion against the original text and decide whether to approve, correct, reject, or escalate it.
+Two therapy bills for the same case list different treatment dates. Do they describe separate visits? Matter Review helps an intake reviewer at an injury law office compare the original entries, decide what goes into the case record and track questions that need follow-up.
 
-[GitHub repository](https://github.com/seanobate/matter-review) · [Public browser demo](https://seanobate.github.io/matter-review/) · [Final presentation](https://seanobate.github.io/matter-review/slides/) · [Validation and traceability](docs/VALIDATION.md) · [Design decisions and AI assistance](docs/DESIGN.md)
+[**Open the public demo**](https://seanobate.github.io/matter-review/) · [Local setup](#run-locally) · [Validation and traceability](docs/VALIDATION.md) · [Design decisions and AI assistance](docs/DESIGN.md)
 
-The nine-slide presentation opens without a login. Use the arrow keys or the on-screen controls to advance. **Slide text** displays a readable version, including descriptions of screenshots. **Download PDF** saves all nine slides. The presentation is also available locally at `/slides/` when the server is running.
+## Demo walkthrough
+
+To replay without changing existing reviews, choose **Start fresh in a new tab** under **Examples**. Practice reviews use tab storage and survive a reload. The demo opens on case **PI-1042** as **Demo Reviewer**. No login, API key or payment is required. The examples are fictional, and your decisions stay in this browser.
+
+1. Under **Review**, select **Open therapy bill**. Check October 12 against the highlighted line. **Approve date & compare** approves that date and opens the follow-up bill. The other four fields on the first bill remain pending.
+2. Compare October 19 with October 12. Use **Earlier source** and **Return to comparison** to inspect the first bill. Select **Flag for follow-up** to open a task for the second date.
+3. Add a note, then select **Mark completed**. The assignee and due date are optional. For a fictional outcome, try “I compared both dates. I can’t tell if there were two visits, so I left October 19 unapproved.”
+4. Select **View approved record**. Only October 12 belongs in the record at this point. Completing a task records the note and leaves October 19 unapproved. Reload and check **Saved**, **Follow-ups** and **Approved** to see what persisted.
+
+### Try a blocked approval
+
+On the **Approved** screen for PI-1042, or under **Examples** in **Review**, select **Try a wrong case ID**. The sample lists PI-9999 and omits the provider and treatment date. Select **Approve** for the amount. Approval is blocked. **Confirm selected case** is for a reviewer who has verified where the bill belongs. Leave the mismatch unconfirmed and check that the amount stays out of **Approved**.
 
 ## Try Browser AI
 
-Open the [public demo](https://seanobate.github.io/matter-review/), leave **Browser AI · MiniLM** selected, and select **Open therapy bill**. The first analysis downloads about 36 MB from the same site. The model runs on the visitor’s CPU in a WebAssembly worker. There is no login, API key, metered inference, or document upload to a server. Use fictional text only.
+The case menu at the top lets you change the case, reviewer name and extraction mode. **Browser AI · MiniLM** is the default. The first analysis downloads about 36 MB from the same site. MiniLM runs in a WebAssembly worker on your device. The public demo never sends the document to a server. Select **Rules** before opening a sample to skip the model download.
 
-The model matches short English field labels by meaning. For example, try pasting the fictional bill below under **New document**, confirm it is fictional, and choose **Analyze document**. The text to the right of each colon is copied from the source.
+To try unfamiliar headings, select **Paste text** on the home screen or **New document** in a review and paste the bill below. Confirm that the text is fictional and choose **Analyze document**. Editing the text clears that confirmation. MiniLM matches the heading by meaning and the parser copies the value to the right of the colon.
 
 ```text
 FICTIONAL BILL
@@ -21,7 +32,7 @@ Date patient received care: 2026-10-19
 Total payable: $425.00
 ```
 
-Browser AI accepts up to 4,000 characters and 40 labeled lines. It requires a browser with module workers and WebAssembly SIMD support. If the model cannot run, choose **Use Rules** to analyze the same text using standard field labels. Selecting **Rules** before opening a sample skips the model download. Each saved review identifies the method that produced it.
+Browser AI accepts up to 4,000 characters and 40 labeled lines. It requires module workers and WebAssembly SIMD. If the model cannot run, **Use Rules** keeps the text and checks standard headings. Each saved review identifies the method used.
 
 ## Run locally
 
@@ -46,27 +57,19 @@ swiftc -parse-as-library server/local-model.swift -o .build/matter-review-model
 node server/server.mjs
 ```
 
-Choose **On-device AI · Apple** before selecting **Open therapy bill**. Confirm the text is fictional and select **Analyze document**. On-device AI accepts up to 4,000 characters per document. [Apple Foundation Models documentation](https://developer.apple.com/documentation/FoundationModels/generating-content-and-performing-tasks-with-foundation-models)
+Choose **On-device AI · Apple** in the case menu. To test a [fictional bill](samples/fictional-medical-bill.txt), use **Choose file**, confirm the text is fictional and select **Analyze document**. On-device AI accepts up to 4,000 characters per document. [Apple Foundation Models documentation](https://developer.apple.com/documentation/FoundationModels/generating-content-and-performing-tasks-with-foundation-models)
 
 The Mac app reads the matter ID directly from a single labeled line such as `Matter: PI-1042` or `Case ID: PI-1042`. Apple suggests the other details. A missing, repeated, conflicting or mismatched ID requires manual matter confirmation before approval. A matching ID is still a pending suggestion.
 
 To retry a review saved with the earlier Mac version, restart the updated local server, reload the page, open the saved bill and analyze it in Apple mode. This creates a separate review and keeps the old decisions and history intact.
 
-## Demo walkthrough
-
-Start in a fresh browser profile with **Browser AI · MiniLM** selected. Use only fictional data.
-
-1. Select **Open therapy bill**. Check the highlighted October 12 date and select **Approve** for that field. The other four details remain pending. On a phone the quoted line appears above the editable value. **View source** opens it in the full document.
-2. Select **Compare follow-up bill**. The second bill says October 19. Open **Earlier source** and select **Return to comparison**. Both dates could be correct if they describe separate visits.
-3. Select **Escalate** and **Open follow-up queue**. Add an owner, a due date and a fictional resolution note. Choose **Mark completed**. Reload and check the task and **Approved record**. Closing the task does not approve the second date.
-
-### Additional checks
+## Additional checks
 
 - Reanalyze a saved document in the same matter and mode. The existing review opens.
-- Open **Sample documents** and use **Choose file** to load [the incomplete bill](samples/fictional-missing-fields.txt). Confirm it is fictional and select **Analyze document**. Look for missing provider and date warnings. Change its matter ID to PI-9999 and analyze again. Approval now requires matter confirmation.
-- **Export backup** saves JSON. **Restore an exported backup** adds documents with new IDs and preserves existing records.
+- Under **Examples**, use **Choose file** to load [an incomplete bill with the correct ID](samples/fictional-missing-fields.txt). Confirm it is fictional and select **Analyze document**. Look for missing provider and date warnings.
+- In **Approved**, **Export backup** saves JSON. In **Saved**, **Restore an exported backup** adds missing reviews and preserves current decisions for reviews already saved.
 
-The [sample directory](samples/) contains fictional TXT files. Use fictional data throughout. Review data is stored in the current browser. Use the workspace removal control to clear it after the demo.
+Use only [fictional TXT files](samples/) or invented text. **Remove this browser workspace** under **Approved** clears all cases stored by the app in this browser. Export a backup first if you want to keep your decisions.
 
 ## Architecture
 
@@ -83,7 +86,7 @@ flowchart LR
   C --> F[Review workbench]
   E --> F
   F -->|Approve or correct| G[Approved matter record]
-  F -->|Escalate| H[Follow-up queue]
+  F -->|Flag for follow-up| H[Follow-up queue]
   F --> I[Decision history]
   G --> J[Print or export]
   H --> J
@@ -96,7 +99,7 @@ flowchart LR
 node --test tests/*.test.mjs
 ```
 
-The automated checks cover extraction, source offsets, missing fields, duplicates, discrepancy filtering, backup validation, and live MiniLM classification of unfamiliar headings, and Apple model response validation with a test double. See the [validation record](docs/VALIDATION.md) for the browser checks and observed limitations.
+The tests cover exact source locations, missing fields, duplicates, discrepancy filtering and backup validation. They run the bundled MiniLM model on unfamiliar headings and simulate Apple responses to test validation and the case ID rule. See the [validation record](docs/VALIDATION.md) for browser checks and observed limitations.
 
 ## Scope and limits
 
@@ -105,3 +108,7 @@ TXT and pasted text are supported. MiniLM can misclassify short headings or skip
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development and review guidance and [LICENSE](LICENSE) for source terms.
 
 The bundled third-party files have their own distribution terms. [Model and runtime sources](dist/ai/SOURCES.md) · [Interface asset sources](dist/assets/SOURCES.md)
+
+## Course materials
+
+CEN 4010 final project, **AI Assisted Incoming Document Review**. [GitHub repository](https://github.com/seanobate/matter-review) · [Final presentation](https://seanobate.github.io/matter-review/slides/). The slides show the earlier interface and are available locally at `/slides/`. Use the [walkthrough above](#demo-walkthrough) for the current controls.

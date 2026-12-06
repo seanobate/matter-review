@@ -1,6 +1,21 @@
 # Validation and traceability
 
-The checks use fictional documents. The browser run used Node.js and Apple Foundation Models on an Apple silicon Mac with macOS 27. The model tests cover parsing and rejection with a test double. Live checks also exercised the normal bill, conflicting date, and incomplete bill.
+## Current review flow
+
+All checks use fictional documents. For the shorter [walkthrough](../README.md#demo-walkthrough), Signed-out Chrome ran MiniLM on the [public build](https://github.com/seanobate/matter-review/commit/b7eed82) at widths of 1280, 390 and 320 pixels. These are browser viewports. An initial navigation timed out after ten seconds during deployment. A rerun with a longer navigation timeout passed all three sizes. The checks do not establish ease of use for office staff.
+
+| Check | Observed result |
+| --- | --- |
+| Show the extra fields, then hide them | The ID linked to its source and closing the list highlighted the date again. |
+| Approve date & compare | October 12 was the only approved value. The follow-up opened with October 19 pending. Earlier source and Return to comparison highlighted the matching lines. |
+| Flag for follow-up | The task opened directly. A blank note blocked completion. Choosing a demo assignee and completing with a note preserved the assignment and task on reload. October 19 stayed unapproved. |
+| Try a wrong case ID | PI-9999 appeared under PI-1042. The app flagged the missing provider and date and kept $85 pending after an approval attempt. |
+| Reopen saved work and start fresh | A simulated old assignment remained selectable. The practice tab retained its own example on reload and left the regular workspace unchanged. |
+| Cancel the model download at the network layer | The explicit Rules option recovered the sample. Approval and comparison still worked. |
+
+In separate local checks the live Apple model ran on two sample bills and three incomplete bills. All three incomplete reviews recovered the ID and flagged the two missing fields. The Node suite uses controlled responses for Mac extraction and runs the bundled MiniLM model. Codex assisted with the implementation and browser checks. The following sections include earlier tests and the controls used at the time.
+
+## Requirement checks
 
 | Requirement | Evaluation | Observed result |
 | --- | --- | --- |
@@ -32,7 +47,7 @@ Blocking either the model download or WebAssembly produced a visible error. Expl
 
 [Public Browser AI comparison](evidence/matter-review-browser-ai.png) shows the new date highlighted in the source and the earlier approved date linked beneath it. A separate run using the Mac helper returned six source-verified suggestions from the longer repository bill, including its description as an Event.
 
-## Guided sample review
+## Earlier guided sample review
 
 The revised layout passed keyboard checks at 1280 × 720, 390 × 844 and 320 × 650 pixels. Both bills stayed accessible from the opening screen. Approving the first date revealed **Compare follow-up bill**. Opening the earlier source and returning preserved the comparison. Escalation revealed **Open follow-up queue**. Completing the sample task required a note and the completed state survived reload.
 
