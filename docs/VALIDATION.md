@@ -35,3 +35,9 @@ Blocking either the model download or WebAssembly produced a visible error. Expl
 ## Guided sample review
 
 The revised layout passed keyboard checks at 1280 × 720, 390 × 844 and 320 × 650 pixels. Both bills stayed accessible from the opening screen. Approving the first date revealed **Compare follow-up bill**. Opening the earlier source and returning preserved the comparison. Escalation revealed **Open follow-up queue**. Completing the sample task required a note and the completed state survived reload.
+
+## Loading feedback and motion
+
+Codex assisted with download progress, review animations and slideshow transitions. The MiniLM regression test now checks the reported model byte count and confirms that later reviews reuse the loaded model. The bar measures the model file only. Setup and field matching have no measured percentage.
+
+In Chrome, delaying the workspace script and model request exposed both loading screens. Canceling preserved the text for Rules. Checks at desktop and phone widths covered movement in the file illustration and source highlights, and verified that reduced motion disabled animation. In the slideshow, rapid navigation during a slow download displayed the most recently requested slide. A failed image offered the text, PDF and retry action.
