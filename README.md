@@ -4,22 +4,24 @@ Two therapy bills for the same case list different treatment dates. Do they desc
 
 [**Open the public demo**](https://seanobate.github.io/matter-review/) · [Local setup](#run-locally) · [Validation and traceability](docs/VALIDATION.md) · [Design decisions and AI assistance](docs/DESIGN.md)
 
+![The highlighted date on a fictional bill beside the earlier approved date and pending suggestion](docs/evidence/matter-review-browser-ai.png)
+
 ## Demo walkthrough
 
-To replay without changing existing reviews, choose **Start fresh in a new tab** under **Examples**. Practice reviews use tab storage and survive a reload. The demo opens on case **PI-1042** as **Demo Reviewer**. No login, API key or payment is required. The examples are fictional, and your decisions stay in this browser.
+To replay without changing existing reviews, choose **Start fresh in a new tab** under **Review list**. Practice reviews use tab storage and survive a reload. The demo opens on case **PI-1042** as **Demo Reviewer**. No login, API key or payment is required. The examples are fictional, and your decisions stay in this browser.
 
-1. Under **Review**, select **Open therapy bill**. Check October 12 against the highlighted line. **Approve date & compare** approves that date and opens the follow-up bill. The other four fields on the first bill remain pending.
+1. In **Document review** (**Review** on phones), select **Open therapy bill**. Check October 12 against the highlighted line. **Approve date & compare** approves that date and opens the follow-up bill. The other four fields on the first bill remain pending.
 2. The approved and suggested dates appear together, marked **7 days apart**. Use **Earlier source** and **Return to comparison** to inspect the first bill. Select **Flag for follow-up** to open a task for the second date.
 3. Add a note, then select **Mark completed**. The assignee and due date are optional. For a fictional outcome, try “I compared both dates. I can’t tell if there were two visits, so I left October 19 unapproved.”
 4. Select **View approved record**. Only October 12 belongs in the record at this point. Completing a task records the note and leaves October 19 unapproved. Reload and check **Saved**, **Follow-ups** and **Approved** to see what persisted.
 
 ### Try a blocked approval
 
-On the **Approved** screen for PI-1042, or under **Examples** in **Review**, select **Try a wrong case ID**. The sample lists PI-9999 and omits the provider and treatment date. Select **Approve** for the amount. Approval is blocked. **Confirm selected case** opens a warning dialog. **Keep blocked** or Escape cancels. A deliberate override unlocks approval without approving a field. Leave the mismatch unconfirmed and check that the amount stays out of **Approved**.
+On the **Approved** screen for PI-1042, or under **Review list** in **Review**, select **Review ID mismatch**. The sample lists PI-9999 and omits the provider and treatment date. Select **Approve** for the amount. Approval is blocked. **Confirm selected case** opens a warning dialog. **Keep blocked** or Escape cancels. A deliberate override unlocks approval without approving a field. Leave the mismatch unconfirmed and check that the amount stays out of **Approved**.
 
 ## Try Browser AI
 
-The case menu at the top lets you change the case, reviewer name and extraction mode. **Browser AI · MiniLM** is the default. The first analysis downloads about 36 MB from the same site. MiniLM runs in a WebAssembly worker on your device. The public demo never sends the document to a server. Select **Rules** before opening a sample to skip the model download.
+Select the case at the top left. The settings gear at the top right lets you change the reviewer name and extraction mode. **Browser AI · MiniLM** is the default. The first analysis downloads about 36 MB from the same site. MiniLM runs in a WebAssembly worker on your device. The public demo never sends the document to a server. Select **Rules** before opening a sample to skip the model download.
 
 To try unfamiliar headings, select **Paste text** on the home screen or **New document** in a review and paste the bill below. Confirm that the text is fictional and choose **Analyze document**. Editing the text clears that confirmation. MiniLM matches the heading by meaning and the parser copies the value to the right of the colon.
 
@@ -57,7 +59,7 @@ swiftc -parse-as-library server/local-model.swift -o .build/matter-review-model
 node server/server.mjs
 ```
 
-Choose **On-device AI · Apple** in the case menu. To test a [fictional bill](samples/fictional-medical-bill.txt), use **Choose file**, confirm the text is fictional and select **Analyze document**. On-device AI accepts up to 4,000 characters per document. [Apple Foundation Models documentation](https://developer.apple.com/documentation/FoundationModels/generating-content-and-performing-tasks-with-foundation-models)
+Choose **On-device AI · Apple** in review settings. To test a [fictional bill](samples/fictional-medical-bill.txt), use **Choose file**, confirm the text is fictional and select **Analyze document**. On-device AI accepts up to 4,000 characters per document. [Apple Foundation Models documentation](https://developer.apple.com/documentation/FoundationModels/generating-content-and-performing-tasks-with-foundation-models)
 
 The Mac app reads the matter ID directly from a single labeled line such as `Matter: PI-1042` or `Case ID: PI-1042`. Apple suggests the other details. A missing, repeated, conflicting or mismatched ID requires manual matter confirmation before approval. A matching ID is still a pending suggestion.
 
@@ -66,7 +68,7 @@ To retry a review saved with the earlier Mac version, restart the updated local 
 ## Additional checks
 
 - Reanalyze a saved document in the same matter and mode. The existing review opens.
-- Under **Examples**, use **Choose file** to load [an incomplete bill with the correct ID](samples/fictional-missing-fields.txt). Confirm it is fictional and select **Analyze document**. Look for missing provider and date warnings.
+- Under **Review list**, use **Choose file** to load [an incomplete bill with the correct ID](samples/fictional-missing-fields.txt). Confirm it is fictional and select **Analyze document**. Look for missing provider and date warnings.
 - In **Approved**, **Export backup** saves JSON. In **Saved**, **Restore an exported backup** adds missing reviews and preserves current decisions for reviews already saved.
 
 Use only [fictional TXT files](samples/) or invented text. **Remove this browser workspace** under **Approved** clears all cases stored by the app in this browser. Export a backup first if you want to keep your decisions.

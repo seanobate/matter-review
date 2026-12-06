@@ -2,14 +2,15 @@
 
 ## Current review flow
 
-All checks use fictional documents. For the shorter [walkthrough](../README.md#demo-walkthrough), signed-out Chrome ran MiniLM on the [public build](https://github.com/seanobate/matter-review/commit/e3a194e) at widths of 1280, 390 and 320 pixels. These are browser viewports. All three passed. The bill artwork and both heading fonts loaded from the same origin. The pages fit at all three widths. The checks do not establish ease of use for office staff.
+All checks use fictional documents. For the shorter [walkthrough](../README.md#demo-walkthrough), signed-out Chrome ran MiniLM on the [public build](https://github.com/seanobate/matter-review/commit/34b0bb9) at widths of 1280, 390 and 320 pixels. These are browser viewports. All three passed. The pages fit at all three widths. The checks do not establish ease of use for office staff.
 
 | Check | Observed result |
 | --- | --- |
+| Switch case, change mode and return to the list | PI-1086 hid the PI-1042 samples. The list showed Approved and Flagged after the walkthrough. Switching to Rules showed its own decisions. A Rules correction to October 11 left October 12 visible as the source date. |
 | Show the extra fields, then hide them | The ID linked to its source and closing the list highlighted the date again. |
 | Approve date & compare | October 12 was the only approved value. The follow-up opened with October 19 pending. Earlier source and Return to comparison highlighted the matching lines. |
 | Flag for follow-up | The task opened directly. A blank note blocked completion. Choosing a demo assignee and completing with a note preserved the assignment and task on reload. October 19 stayed unapproved. |
-| Try a wrong case ID | PI-9999 appeared under PI-1042. The app flagged the missing provider and date and kept $85 pending after an approval attempt. |
+| Review ID mismatch | PI-9999 appeared under PI-1042. The app flagged the missing provider and date and kept $85 pending after an approval attempt. |
 | Compare and edit dates | The original pair showed 7 days apart. Editing October 19 to October 13 changed the count to 1. A non-ISO date hid the count. No change was approved. The Node test covers leap day, invalid dates and reversed order. |
 | Read decision feedback | Approval, flag, completion and blocked-approval notifications appeared at each width. Escape dismissed them. The status or error stayed in the review. Local checks also covered reduced motion, keyboard focus and timer pause. |
 | Override a case warning | Escape and **Keep blocked** both preserved the block. Confirming the named case unlocked decisions but left every suggestion pending. |

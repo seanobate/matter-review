@@ -29,7 +29,7 @@ A broad case-management system, a free-form AI summary, and automatic approval w
 
 During the initial walkthrough, the project owner found that typing a name and moving through separate screens took too many steps. Codex helped shorten the path between checking a date and assigning a follow-up. Evaluation by injury office staff remains open.
 
-The case menu holds the case, reviewer name and extraction mode. **Demo Reviewer** is a prefilled label for the history. It grants no permissions. The four main destinations are **Review**, **Saved**, **Follow-ups** and **Approved**. Built-in examples can start analysis immediately in Browser AI or Rules. New or edited text requires confirmation that it is fictional before AI analysis.
+The case selector is visible above every view. Reviewer and model settings have their own menu. **Demo Reviewer** is a prefilled label for the history. It grants no permissions. The four main destinations are **Review**, **Saved**, **Follow-ups** and **Approved**. Built-in examples can start analysis immediately in Browser AI or Rules. New or edited text requires confirmation that it is fictional before AI analysis.
 
 The shortcuts combine a decision with navigation. Each has a specific limit.
 
@@ -38,7 +38,7 @@ The shortcuts combine a decision with navigation. Each has a specific limit.
 | **Approve date & compare** | On the first therapy bill, approve the date and open the second bill. Other fields stay pending. Both dates appear in the comparison. **Earlier source** opens the first bill and **Return to comparison** brings back the second. |
 | **Flag for follow-up** | Record the escalation and open the task. A reviewer may choose a name from the assignee list or leave it unassigned. The due date is optional. |
 | **Mark completed** | Require a note and offer **View approved record**. Completing the task does not approve the flagged date. |
-| **Try a wrong case ID** | Open an incomplete bill marked PI-9999 under PI-1042. Approval of even a correctly quoted amount is blocked. **Confirm selected case** opens a dialog. Only the explicit case-specific confirmation records an override. All field decisions stay unchanged. |
+| **Review ID mismatch** | Open an incomplete bill marked PI-9999 under PI-1042. Approval of even a correctly quoted amount is blocked. **Confirm selected case** opens a dialog. Only the explicit case-specific confirmation records an override. All field decisions stay unchanged. |
 
 In the two-bill example, the green panel links to the approved date and the gold panel shows the date under review. The day count appears for a single comparison with two valid ISO calendar dates. Editing the suggestion updates the count without committing a decision. Multiple prior differences use a list. A gap by itself cannot establish how many visits occurred.
 
@@ -52,9 +52,9 @@ On wide screens the highlighted document sits beside the suggested fields. On ph
 | [GOV.UK summary list](https://design-system.service.gov.uk/components/summary-list/) | Keep the label, value, written status, and actions for a field together. Each action has a field-specific accessible name. |
 | [USWDS file input](https://designsystem.digital.gov/components/file-input/) | Use a labeled native file chooser and put the accepted file type and size next to it. |
 
-During the redesign, Codex helped draw the two fictional bills and style the index tabs. On a small screen the drawing drops the fine print and enlarges the dates. The illustration is decorative. When a reviewer opens a bill, the highlighted line in the original text is the source for the decision. The tabs and paper layout continue through Saved, Follow-ups and Approved.
+After feedback from the project owner, Codex helped replace an illustrated welcome screen with a list of the sample bills. The list uses the same matter, engine and normalized-text lookup as reopening a document. It shows the source date separately from the review status and displays the corrected value if a reviewer changed it. The date status does not apply to other fields. Switching to PI-1086 hides both sample bills and the wrong-ID exercise.
 
-The app bundles selected Bootstrap component styles, Bootstrap Icons, Public Sans for controls and Fraunces for headings. The new select, button and list styles use a CSS cascade layer so workspace styles take precedence. These assets work offline with the local server. [Asset sources and licenses](../dist/assets/SOURCES.md)
+The app bundles selected Bootstrap component styles, Bootstrap Icons and Public Sans. The new select, button and list styles use a CSS cascade layer so workspace styles take precedence. These assets work offline with the local server. [Asset sources and licenses](../dist/assets/SOURCES.md)
 
 ## Free public inference
 
