@@ -5,21 +5,40 @@ const directory = new URL('./', import.meta.url);
 const maxTokens = 256;
 let resources;
 
-async function load(name) {
+async function load(name, report) {
   const response = await fetch(new URL(name, directory), {redirect: 'error'});
   if (!response.ok) throw new Error(`Could not load ${name} (${response.status}).`);
-  return name.endsWith('.json') ? response.json() : response.arrayBuffer();
+  if (name.endsWith('.json')) return response.json();
+  if (!report || !response.body?.pipeThrough || !globalThis.TransformStream) return response.arrayBuffer();
+  // Stream chunks are decoded. A compressed Content-Length would give false percentages.
+  const encoding = response.headers.get('Content-Encoding');
+  const total = (!encoding || encoding === 'identity') ? Number(response.headers.get('Content-Length')) : 0;
+  let received = 0, last = -Infinity;
+  const stream = response.body.pipeThrough(new TransformStream({
+    transform(chunk, controller) {
+      received += chunk.byteLength;
+      const now = performance.now();
+      if (now - last >= 80 || received === total) {
+        report({stage:'download', received, total});
+        last = now;
+      }
+      controller.enqueue(chunk);
+    }
+  }));
+  return new Response(stream).arrayBuffer();
 }
 
-async function initialize() {
+async function initialize(report) {
   env.wasm.wasmPaths = directory.href;
   env.wasm.numThreads = 1;
   env.wasm.proxy = false;
+  report?.({stage:'download'});
   const [vocabulary, settings, weights] = await Promise.all([
     load('tokenizer.json'),
     load('tokenizer_config.json'),
-    load('model_quantized.onnx')
+    load('model_quantized.onnx', report)
   ]);
+  report?.({stage:'prepare'});
   const tokenizer = new Tokenizer(vocabulary, settings);
   const session = await InferenceSession.create(weights, {executionProviders: ['wasm']});
   return {tokenizer, session};
@@ -48,9 +67,9 @@ async function embed(text, tokenizer, session) {
   return pooled.map(value => value / norm);
 }
 
-export async function encode(texts) {
+export async function encode(texts, report) {
   if (!texts.length) return [];
-  resources ??= initialize().catch(error => {
+  resources ??= initialize(report).catch(error => {
     resources = undefined;
     throw error;
   });

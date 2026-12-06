@@ -289,9 +289,87 @@ th { background: #f0f4ed; color: #415447; font-size: .81rem; }
 #analysis-status:has(#use-rules:not([hidden])) { color: #664925; border-color: #e6d5ae; background: #fbf4e5; }
 #analysis-label { flex: 1; }
 #analysis-status button { background-color: white; }
-#analysis-status.busy::before { content: ""; width: 1.15rem; height: 1.15rem; border: .15rem solid #bcccbb; border-top-color: var(--accent); border-radius: 50%; animation: spin .85s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { #analysis-status.busy::before { animation: none; } }
+#analysis-status:not(.busy) .scan-sheet, #analysis-status:not(.busy) .analysis-progress { display: none; }
+#analysis-status.busy {
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 1.15rem;
+  min-height: clamp(19rem,50vh,30rem);
+  padding: 1.7rem 1rem;
+  border: 1px solid #dbded2;
+  background: #faf9f4;
+  text-align: center;
+}
+#analysis-status.busy ~ #review-editor { display: none; }
+#analysis-status.busy #analysis-label, #boot strong {
+  flex: none;
+  font: 400 clamp(1.5rem,3vw,2rem)/1.2 var(--serif);
+  letter-spacing: -.03em;
+  color: #173e35;
+}
+#boot {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .7rem;
+  padding: 1rem;
+  text-align: center;
+  background: #faf9f4;
+}
+#boot ~ .shell, #boot ~ .skip-link { visibility: hidden; }
+#boot strong { font-size: 2.4rem; }
+#boot-state, #analysis-detail { color: #516456; font-size: .875rem; font-variant-numeric: tabular-nums; }
+#boot:has(#reload:not([hidden])) .scan-sheet { display: none; }
+.analysis-progress { width: min(100%,18rem); }
+#analysis-meter { height: .35rem; overflow: hidden; margin: 0 0 .65rem; appearance: none; }
+#analysis-meter::-webkit-progress-value { background: #215648; }
+#analysis-meter::-moz-progress-bar { background: #215648; }
+#analysis-meter:indeterminate {
+  background: #dce4d9 linear-gradient(#215648,#215648) center / 28% 100% no-repeat;
+}
+#analysis-meter:indeterminate::-webkit-progress-bar { background: transparent; }
+#analysis-meter:indeterminate::-moz-progress-bar { background: transparent; }
+#cancel-browser { min-width: 6.5rem; }
+
+/* The same gold mark appears on the waiting page and the source quote. */
+.scan-sheet {
+  position: relative;
+  isolation: isolate;
+  width: 3.52rem;
+  height: 4.35rem;
+  flex: none;
+  margin: .35rem 0 .5rem;
+}
+.scan-sheet::before, .scan-sheet::after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  border: 1px solid #c6d2c5;
+  border-radius: .24rem;
+  background: #fffef8;
+  box-shadow: 0 3px 5px #233a2417;
+}
+.scan-sheet::before { background: #e8cc93; border-color: #d3b578; transform: translateX(-.25rem) rotate(-10deg); }
+.scan-sheet span {
+  position: absolute;
+  inset: .85rem .64rem;
+  z-index: 1;
+  background: linear-gradient(#335347,#335347) left top / 58% .2rem no-repeat,
+    repeating-linear-gradient(#879786 0 1px, transparent 1px .56rem) left .66rem / 100% 2rem no-repeat;
+}
+.scan-sheet span::after {
+  content: "";
+  position: absolute;
+  inset: 1.02rem -.16rem auto;
+  height: .46rem;
+  background: #f1c35399;
+  transform-origin: left;
+}
 #format-help { margin: .8rem 0; }
 #ai-consent { font-weight: 530; }
 #review-caption { max-width: 52ch; }
@@ -324,9 +402,53 @@ th { background: #f0f4ed; color: #415447; font-size: .81rem; }
 
 @media (max-width: 23rem) {
   .review-tools .new-label, .review-tools button .icon { display: none; }
+  .breadcrumb-item:first-child, #breadcrumb-view::before { display: none; }
+  #breadcrumb-view { padding-left: 0; }
+  .current-matter { white-space: nowrap; }
   .case-cover { padding: 1.05rem; }
   .case-cover h2 { margin: .4rem 0; }
   .cover-copy p { font-size: .94rem; line-height: 1.4; }
   .bill-actions { margin-top: .7rem; }
   .bill-actions button { min-height: 2.75rem; }
+}
+
+/* Keep the workspace interactive throughout, with no minimum loading time. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  #boot > * { animation: view-in .23s .1s ease-out backwards; }
+  .scan-sheet span::after { animation: scan-line 2.2s ease-in-out infinite; }
+  #analysis-meter:indeterminate { animation: wait-progress 1.45s ease-in-out alternate infinite; }
+  #analysis-status.busy { animation: view-in .18s .13s ease-out backwards; }
+  #analysis-status.busy:focus-within:has(:focus-visible) { animation-delay: 0s; }
+  .shell:not([inert]) .view, #message:not(:empty) { animation: view-in .22s ease-out; }
+  .shell:not([inert]) .file-assembly { animation: folder-in .64s cubic-bezier(.17,.77,.25,1); }
+  .shell:not([inert]) .cover-copy, .review-next { animation: sheet-in .32s ease-out; }
+  .shell:not([inert]) .editor-grid { animation: sheet-in .3s ease-out; }
+  .field-row[open] .field-body { animation: view-in .19s ease-out; }
+  .field-chevron, .bill-actions button, .review-next a, .review-next button {
+    transition: transform .16s ease, background-color .16s ease;
+  }
+  .bill-actions button:active, .review-next button:active { transform: translateY(1px); }
+  .just-decided { animation: badge-in .3s ease-out; }
+  .mobile-excerpt, mark.source-highlight { animation: mark-in .48s ease-out; }
+  .mobile-excerpt { --marker: #fff6dc; }
+  #review-progress::-webkit-progress-value { transition: width .34s ease; }
+  @keyframes view-in { from { opacity: 0; } }
+  @keyframes sheet-in { from { opacity: .25; translate: 0 8px; } }
+  @keyframes folder-in { from { opacity: 0; translate: 12% 22%; rotate: 9deg; } }
+  @keyframes mark-in {
+    from, to { background-image: linear-gradient(var(--marker,#f5da82),var(--marker,#f5da82)); background-repeat: no-repeat; }
+    from { background-size: 0% 100%; background-color: transparent; box-shadow: none; }
+    to { background-size: 100% 100%; background-color: transparent; }
+  }
+  @keyframes badge-in {
+    from { opacity: .6; transform: scale(1.13); }
+    65% { transform: scale(.97); }
+  }
+  @keyframes scan-line {
+    0%, 100% { transform: scaleX(0); opacity: 0; }
+    12% { transform: scaleX(.06); opacity: 1; }
+    55%, 78% { transform: scaleX(1); opacity: 1; }
+    92% { transform: scaleX(1); opacity: 0; }
+  }
+  @keyframes wait-progress { from { background-position-x: 0; } to { background-position-x: 100%; } }
 }

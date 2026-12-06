@@ -83,7 +83,7 @@ createServer(async (request, response) => {
   if (!asset) return json(response, 404, {error: 'Not found.'});
   try {
     const content = await readFile(new URL(`../dist/${asset[0]}`, import.meta.url));
-    response.writeHead(200, {'Content-Type': asset[1], 'Cache-Control': 'no-store'});
+    response.writeHead(200, {'Content-Type': asset[1], 'Content-Length': content.length, 'Cache-Control': 'no-store'});
     response.end(content);
   } catch {
     json(response, 500, {error: 'App file could not be loaded.'});

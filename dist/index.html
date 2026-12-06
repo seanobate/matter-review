@@ -8,12 +8,28 @@
   <title>Matter Review | CEN 4010</title>
   <link rel="icon" href="assets/matter-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/bootstrap-components.css">
-  <link rel="stylesheet" href="workspace.css?v=44482af349">
+  <link rel="stylesheet" href="workspace.css?v=5cfdce63aa">
   <link rel="stylesheet" href="records.css?v=6755ab71c8">
 </head>
 <body>
+  <div id="boot" role="status">
+    <div class="scan-sheet" aria-hidden="true"><span></span></div>
+    <strong>Matter Review</strong>
+    <span id="boot-state">Opening your workspace…</span>
+    <a id="reload" href="./" hidden>Reload workspace</a>
+    <noscript>Enable JavaScript to run the demo, or <a href="slides/Matter-Review.pdf">view the slides</a>.<style>#boot-state,.scan-sheet { display:none; }</style></noscript>
+  </div>
+  <script>
+    // Keep a recovery link available if a module or one of its imports stalls.
+    function offerReload(reason) {
+      if (!document.getElementById('boot') || !document.getElementById('reload').hidden) return;
+      document.getElementById('boot-state').textContent = reason;
+      document.getElementById('reload').hidden = false;
+    }
+    setTimeout(() => offerReload('Still waiting for the workspace to load.'), 15000);
+  </script>
   <a class="skip-link" href="#workspace-main">Skip to workspace</a>
-  <div class="shell">
+  <div class="shell" id="shell" inert>
     <aside class="sidebar">
       <a class="identity" href="#review"><img src="assets/matter-icon.svg" alt="" width="38" height="42"><span>Matter Review</span></a>
       <div class="rail-section">
@@ -58,7 +74,12 @@
             </div>
           </header>
           <div id="analysis-status" hidden>
+            <div class="scan-sheet" aria-hidden="true"><span></span></div>
             <span id="analysis-label" role="status" aria-live="polite"></span>
+            <div class="analysis-progress">
+              <progress id="analysis-meter" aria-labelledby="analysis-label"></progress>
+              <span id="analysis-detail"></span>
+            </div>
             <button class="quiet" id="cancel-browser" hidden>Cancel</button>
             <button class="quiet" id="use-rules" hidden>Use Rules</button>
           </div>
@@ -142,6 +163,6 @@
       <footer class="mobile-project"><a href="https://github.com/seanobate/matter-review">Source code</a><a href="https://github.com/seanobate/matter-review#run-with-on-device-ai">Apple AI setup</a></footer>
     </div>
   </div>
-  <script type="module" src="app.js?v=0ee31cc0f6"></script>
+  <script type="module" src="app.js?v=d03f70570a" onerror="offerReload('The workspace could not load. Check your connection.')"></script>
 </body>
 </html>

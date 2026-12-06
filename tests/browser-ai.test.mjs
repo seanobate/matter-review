@@ -8,11 +8,19 @@ import {missingFields} from '../dist/review-model.mjs';
 // Execute the bundled model. Node reads the same assets from disk that the
 // browser downloads by GET. Nothing in the document goes into a URL.
 test('MiniLM maps unfamiliar bill headings and retains exact source evidence', async t => {
+  const progress = [];
+  let modelBytes;
   t.mock.method(globalThis, 'fetch', async url => {
     assert.equal(url.protocol, 'file:');
-    return new Response(await readFile(url));
+    const bytes = await readFile(url);
+    if (url.pathname.endsWith('.onnx')) modelBytes = bytes.byteLength;
+    return new Response(bytes, {headers:{'Content-Length':bytes.byteLength}});
   });
-  const extract = await createBrowserExtractor(encode);
+  const extract = await createBrowserExtractor(headings => encode(headings, event => progress.push(event)));
+  assert.equal(progress[0].stage, 'download');
+  assert.deepEqual(progress.at(-2), {stage:'download', received:modelBytes, total:modelBytes});
+  assert.equal(progress.at(-1).stage, 'prepare');
+  const initialized = progress.length;
   const document = [
     'FICTIONAL BILL', 'Case ID: PI-1042', 'Injured party: Jordan Ellis',
     'Billing facility: Harbor Therapy', 'Date patient received care: 2026-10-19',
@@ -33,4 +41,5 @@ test('MiniLM maps unfamiliar bill headings and retains exact source evidence', a
   assert.deepEqual(missingFields(await extract(incomplete)), ['Provider', 'Treatment date']);
   const repeated = await extract('Provider: Harbor\nProvider: Harbor\nDate of birth: 2000-01-01');
   assert.deepEqual(repeated.facts, []);
+  assert.equal(progress.length, initialized, 'Saved model should not repeat download progress');
 });
