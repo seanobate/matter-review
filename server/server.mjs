@@ -9,6 +9,15 @@ let modelBusy = false;
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
   ['/index.html', ['index.html', 'text/html']],
+  ['/slides/', ['slides/index.html', 'text/html']],
+  ['/slides/viewer.css', ['slides/viewer.css', 'text/css']],
+  ['/slides/viewer.mjs', ['slides/viewer.mjs', 'text/javascript']],
+  ['/slides/slides.mjs', ['slides/slides.mjs', 'text/javascript']],
+  ['/slides/Matter-Review.pdf', ['slides/Matter-Review.pdf', 'application/pdf']],
+  ...Array.from({length:9}, (_, i) => {
+    const file = `slides/${i + 1}.webp`;
+    return [`/${file}`, [file, 'image/webp']];
+  }),
   ['/records.css', ['records.css', 'text/css']],
   ['/workspace.css', ['workspace.css', 'text/css']],
   ['/assets/bootstrap-components.css', ['assets/bootstrap-components.css', 'text/css']],

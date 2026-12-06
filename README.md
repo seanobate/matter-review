@@ -2,7 +2,9 @@
 
 Matter Review is the CEN 4010 prototype **AI Assisted Incoming Document Review**. It demonstrates how staff in the course’s Injury Law Office scenario could review bills and other incoming documents for an existing matter. The reviewer can inspect each suggestion against the original text and decide whether to approve, correct, reject, or escalate it.
 
-[GitHub repository](https://github.com/seanobate/matter-review) · [Public browser demo](https://seanobate.github.io/matter-review/) · [Validation and traceability](docs/VALIDATION.md) · [Design decisions and AI assistance](docs/DESIGN.md)
+[GitHub repository](https://github.com/seanobate/matter-review) · [Public browser demo](https://seanobate.github.io/matter-review/) · [Final presentation](https://seanobate.github.io/matter-review/slides/) · [Validation and traceability](docs/VALIDATION.md) · [Design decisions and AI assistance](docs/DESIGN.md)
+
+The nine-slide presentation opens without a login. Use the arrow keys or the on-screen controls to advance. **Slide text** displays a readable version, including descriptions of screenshots. **Download PDF** saves all nine slides. The presentation is also available locally at `/slides/` when the server is running.
 
 ## Try Browser AI
 
