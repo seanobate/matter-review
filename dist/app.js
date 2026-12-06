@@ -476,10 +476,8 @@ function render() {
   $('intake-home').hidden = workArea !== 'home';
   $('review-editor').hidden = workArea !== 'editor';
   $('review-editor').classList.toggle('sample-review', Boolean(date));
-  $('case-client').textContent = matterNames[matter];
-  $('case-id').textContent = matter;
   $('sample-matter-note').hidden = matter === 'PI-1042';
-  optionalText('topbar-matter', matter);
+  $('sample-list').hidden = matter !== 'PI-1042';
   $('print-matter').textContent = matter + ' · ' + matterNames[matter];
   optionalText('nav-saved-count', reviews.length || '');
   optionalText('nav-tasks-count', openTasks.length || '');
@@ -913,16 +911,27 @@ function restore() {
 function renderMode() {
   const mode = modes[$('engine').value];
   const review = workArea === 'home' ? null : current();
+  $('mode-description').textContent = mode.caption;
   if (workArea === 'home') {
-    $('mode-description').textContent = mode.caption;
-    const ready = state.reviews.some(saved => sampleKind(saved) === 'therapy'
-      && (saved.engine || 'pattern-based') === mode.engine
-      && saved.facts.some(fact => fact.label === 'Treatment date' && isApproved(fact)));
-    $('sample-guide').textContent = ready
-      ? 'You’ve approved the first date. Open the follow-up bill to compare the two.'
-      : 'Jordan Ellis has two therapy bills with visit dates a week apart. Check each date against the original bill.';
+    $('bill-engine').textContent = mode.name.split(' · ')[0];
+    // Display the decision for the exact document and engine that Open will resume.
+    // The date printed on each bill stays visible even if a reviewer corrects it.
+    const dateStatus = (id, followup) => {
+      const text = billText(followup, mode === modes['browser-ai']);
+      const saved = savedDocument('PI-1042', mode.engine, text);
+      const date = saved?.facts.find(f => f.label === 'Treatment date');
+      const status = date?.status || (saved ? 'Missing' : 'Not reviewed');
+      $(id).dataset.status = status;
+      $(id).textContent = status === 'Escalated' ? 'Flagged' : status;
+      if (status === 'Corrected') $(id).textContent = 'Corrected to ' + date.value;
+      return date;
+    };
+    const first = dateStatus('therapy-status', false);
+    const second = dateStatus('followup-status', true);
+    const ready = Boolean(first && isApproved(first));
     $('replay').hidden = !state.reviews.length;
-    $('conflict').hidden = !ready;
+    $('conflict').hidden = !ready && !second;
+    $('compare-hint').hidden = !$('conflict').hidden;
     $('sample').classList.toggle('featured', !ready);
     $('conflict').classList.toggle('featured', ready);
   }
@@ -936,20 +945,20 @@ function renderMode() {
       : 'Viewing saved results. Choose Analyze document to run ' + mode.name + '.';
   }
   const kind = sampleKind(review);
-  let title = workArea === 'home' ? 'Review a bill' : 'Add a document';
+  let title = workArea === 'home' ? 'Document review' : 'Add a document';
   if (review) {
-    title = kind === 'therapy' ? 'Check the first date' : kind === 'follow-up' ? 'Compare the dates' : 'Check the suggestions';
-    if (review.text === mismatchText) title = 'Check the case ID';
+    title = kind === 'therapy' ? 'Therapy bill' : kind === 'follow-up' ? 'Compare visit dates' : 'Review document';
+    if (review.text === mismatchText) title = 'Case ID mismatch';
     if (returnToReview) title = 'Earlier source';
     if (engineName(review) === mode.name) {
       if (kind === 'therapy') caption = 'Check the highlighted line. Approving the date leaves the other details pending.';
-      if (kind === 'follow-up') caption = 'Check the second bill against the date you approved.';
+      if (kind === 'follow-up') caption = 'Compare the date on this bill with earlier approvals.';
       if (kind === 'therapy' && review.facts.some(f => f.label === 'Treatment date' && isApproved(f))) {
         caption = 'This date is already approved. You can continue to the comparison.';
       }
       if (review.text === mismatchText) caption = review.matterConfirmed
         ? 'You confirmed the case on this saved example. The source ID is still PI-9999.'
-        : 'Try approving $85.00. The wrong case ID should stop you. Leave the case unconfirmed.';
+        : 'Approval is blocked until the case ID is verified.';
     }
     if (editingSource) caption = 'If you edit the text, analyze it again to review the changes.';
     if (returnToReview) caption = 'This is the bill the earlier value came from.';
@@ -1073,8 +1082,7 @@ async function analyze() {
   const uploader = $('reviewer').value.trim();
   const mode = modes[$('engine').value];
   const engine = mode.engine;
-  const existing = state.reviews.find(r => r.matter === matter && (r.engine || 'pattern-based') === engine
-    && normalizeDocument(r.text) === normalizeDocument(text));
+  const existing = savedDocument(matter, engine, text);
   if (existing) {
     openReview(existing);
     message(sampleKind(existing) || existing.text === mismatchText
@@ -1175,6 +1183,12 @@ function billText(conflict, alternativeLabel = false) {
   return `FICTIONAL MEDICAL BILL\nMatter: PI-1042\nPatient: Jordan Ellis\nProvider: Harbor Physical Therapy\n${dateHeading}: ${conflict ? '2026-10-19' : '2026-10-12'}\nAmount: ${conflict ? '$425.00' : '$325.00'}\n\nTherapy session following a fictional motor vehicle incident.\nAll names and details in this sample are fictional.`;
 }
 
+function savedDocument(matter, engine, text) {
+  const normalized = normalizeDocument(text);
+  return state.reviews.find(r => r.matter === matter && (r.engine || 'pattern-based') === engine
+    && normalizeDocument(r.text) === normalized);
+}
+
 // Recognize the unedited sample text, including reviews saved before guided navigation.
 function sampleKind(review) {
   if (!review || review.matter !== 'PI-1042') return null;
@@ -1203,6 +1217,11 @@ function sample(conflict = false, mismatch = false) {
   analyze();
 }
 
+$('go-samples').onclick = () => {
+  $('matter').value = 'PI-1042';
+  $('matter').onchange();
+  document.querySelector('.bill-rows .featured').focus({preventScroll:true});
+};
 $('sample').onclick = () => sample();
 $('mismatch').onclick = () => sample(false, true);
 $('approved').addEventListener('click', event => {
@@ -1216,13 +1235,19 @@ $('conflict').onclick = () => sample(true);
 $('analyze').onclick = analyze;
 $('start-document').onclick = startDocument;
 $('header-new').onclick = startDocument;
+document.querySelector('[data-view="review"]').addEventListener('click', event => {
+  if ($('review').hidden || editingSource || !current() || analyzing || !storageAvailable) return;
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  $('more-samples').click();
+});
 $('more-samples').onclick = () => {
   if (analyzing) return;
   prepareDocument('home');
   save();
   render();
   message('');
-  $('sample').focus({preventScroll:true});
+  ($('sample-list').hidden ? $('upload-home') : document.querySelector('.bill-rows .featured')).focus({preventScroll:true});
   window.scrollTo(0, 0);
 };
 if ($('upload-home')) $('upload-home').onclick = () => $('file').click();
