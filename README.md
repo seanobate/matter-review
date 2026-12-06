@@ -9,13 +9,13 @@ Two therapy bills for the same case list different treatment dates. Do they desc
 To replay without changing existing reviews, choose **Start fresh in a new tab** under **Examples**. Practice reviews use tab storage and survive a reload. The demo opens on case **PI-1042** as **Demo Reviewer**. No login, API key or payment is required. The examples are fictional, and your decisions stay in this browser.
 
 1. Under **Review**, select **Open therapy bill**. Check October 12 against the highlighted line. **Approve date & compare** approves that date and opens the follow-up bill. The other four fields on the first bill remain pending.
-2. Compare October 19 with October 12. Use **Earlier source** and **Return to comparison** to inspect the first bill. Select **Flag for follow-up** to open a task for the second date.
+2. The approved and suggested dates appear together, marked **7 days apart**. Use **Earlier source** and **Return to comparison** to inspect the first bill. Select **Flag for follow-up** to open a task for the second date.
 3. Add a note, then select **Mark completed**. The assignee and due date are optional. For a fictional outcome, try “I compared both dates. I can’t tell if there were two visits, so I left October 19 unapproved.”
 4. Select **View approved record**. Only October 12 belongs in the record at this point. Completing a task records the note and leaves October 19 unapproved. Reload and check **Saved**, **Follow-ups** and **Approved** to see what persisted.
 
 ### Try a blocked approval
 
-On the **Approved** screen for PI-1042, or under **Examples** in **Review**, select **Try a wrong case ID**. The sample lists PI-9999 and omits the provider and treatment date. Select **Approve** for the amount. Approval is blocked. **Confirm selected case** is for a reviewer who has verified where the bill belongs. Leave the mismatch unconfirmed and check that the amount stays out of **Approved**.
+On the **Approved** screen for PI-1042, or under **Examples** in **Review**, select **Try a wrong case ID**. The sample lists PI-9999 and omits the provider and treatment date. Select **Approve** for the amount. Approval is blocked. **Confirm selected case** opens a warning dialog. **Keep blocked** or Escape cancels. A deliberate override unlocks approval without approving a field. Leave the mismatch unconfirmed and check that the amount stays out of **Approved**.
 
 ## Try Browser AI
 

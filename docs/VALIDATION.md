@@ -2,7 +2,7 @@
 
 ## Current review flow
 
-All checks use fictional documents. For the shorter [walkthrough](../README.md#demo-walkthrough), Signed-out Chrome ran MiniLM on the [public build](https://github.com/seanobate/matter-review/commit/b7eed82) at widths of 1280, 390 and 320 pixels. These are browser viewports. An initial navigation timed out after ten seconds during deployment. A rerun with a longer navigation timeout passed all three sizes. The checks do not establish ease of use for office staff.
+All checks use fictional documents. For the shorter [walkthrough](../README.md#demo-walkthrough), signed-out Chrome ran MiniLM on the [public build](https://github.com/seanobate/matter-review/commit/289ba11) at widths of 1280, 390 and 320 pixels. These are browser viewports. All three passed. An earlier build needed a longer navigation timeout after deployment. The checks do not establish ease of use for office staff.
 
 | Check | Observed result |
 | --- | --- |
@@ -10,6 +10,9 @@ All checks use fictional documents. For the shorter [walkthrough](../README.md#d
 | Approve date & compare | October 12 was the only approved value. The follow-up opened with October 19 pending. Earlier source and Return to comparison highlighted the matching lines. |
 | Flag for follow-up | The task opened directly. A blank note blocked completion. Choosing a demo assignee and completing with a note preserved the assignment and task on reload. October 19 stayed unapproved. |
 | Try a wrong case ID | PI-9999 appeared under PI-1042. The app flagged the missing provider and date and kept $85 pending after an approval attempt. |
+| Compare and edit dates | The original pair showed 7 days apart. Editing October 19 to October 13 changed the count to 1. A non-ISO date hid the count. No change was approved. The Node test covers leap day, invalid dates and reversed order. |
+| Read decision feedback | Approval, flag, completion and blocked-approval notifications appeared at each width. Escape dismissed them. The status or error stayed in the review. Local checks also covered reduced motion, keyboard focus and timer pause. |
+| Override a case warning | Escape and **Keep blocked** both preserved the block. Confirming the named case unlocked decisions but left every suggestion pending. |
 | Reopen saved work and start fresh | A simulated old assignment remained selectable. The practice tab retained its own example on reload and left the regular workspace unchanged. |
 | Cancel the model download at the network layer | The explicit Rules option recovered the sample. Approval and comparison still worked. |
 
@@ -29,7 +32,7 @@ In separate local checks the live Apple model ran on two sample bills and three 
 | NFR06–08 usability and fallback | Run Rules mode and exercise the two fictional bills in on-device AI mode. Reload the completed follow-up. | The source quote highlighted correctly. Model results remained pending until a reviewer acted. The completed follow-up persisted. A formal latency study remains open. |
 | NFR09–10 backup and audit | Test a valid older backup, duplicate IDs, and invalid source or task references. Inspect the human review history. | A compatible backup passed validation. Invalid backups were rejected. History records who, when, and the action. |
 
-Run all 16 automated checks with `node --test tests/*.test.mjs`. The [README](../README.md) gives the browser workflow and commands for repeating it.
+Run all 17 automated checks with `node --test tests/*.test.mjs`. The [README](../README.md) gives the browser workflow and commands for repeating it.
 
 [On-device browser evidence](evidence/matter-review-on-device-demo.jpg) shows the second fictional bill, an escalated discrepancy, and a completed follow-up after reload.
 

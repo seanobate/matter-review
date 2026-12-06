@@ -38,7 +38,11 @@ The shortcuts combine a decision with navigation. Each has a specific limit.
 | **Approve date & compare** | On the first therapy bill, approve the date and open the second bill. Other fields stay pending. Both dates appear in the comparison. **Earlier source** opens the first bill and **Return to comparison** brings back the second. |
 | **Flag for follow-up** | Record the escalation and open the task. A reviewer may choose a name from the assignee list or leave it unassigned. The due date is optional. |
 | **Mark completed** | Require a note and offer **View approved record**. Completing the task does not approve the flagged date. |
-| **Try a wrong case ID** | Open an incomplete bill marked PI-9999 under PI-1042. Approval of even a correctly quoted amount is blocked. **Confirm selected case** records a manual decision about the case and leaves the field pending. |
+| **Try a wrong case ID** | Open an incomplete bill marked PI-9999 under PI-1042. Approval of even a correctly quoted amount is blocked. **Confirm selected case** opens a dialog. Only the explicit case-specific confirmation records an override. All field decisions stay unchanged. |
+
+In the two-bill example, the green panel links to the approved date and the gold panel shows the date under review. The day count appears for a single comparison with two valid ISO calendar dates. Editing the suggestion updates the count without committing a decision. Multiple prior differences use a list. A gap by itself cannot establish how many visits occurred.
+
+Codex helped implement the color cues, notifications and case override. A phone check showed an early popup covering the due-date label. The placement check now avoids labels and interactive controls. Text and icons accompany color. Brief status notifications pause on hover or keyboard focus, and Escape dismisses them. If space is too tight, the popup can be suppressed visually. Field decisions and unresolved case warnings remain visible. The override dialog defaults to **Keep blocked**.
 
 On wide screens the highlighted document sits beside the suggested fields. On phones the quoted line stays close to the editable value. The two unedited bills open at the treatment date. The wrong-ID example opens at the amount so the reviewer can test the approval check. The saved order of the fields stays the same.
 
