@@ -31,3 +31,7 @@ On December 6, 2026, a fresh signed-out Chrome profile exercised both sample bil
 Blocking either the model download or WebAssembly produced a visible error. Explicitly choosing Rules completed analysis with the text intact. Cancellation and retry, the 4,000-character and 40-line limits, consent, matter confirmation, follow-up completion and reload were also checked. Browser AI requests were body-free GETs to the same origin.
 
 [Public Browser AI comparison](evidence/matter-review-browser-ai.png) shows the new date highlighted in the source and the earlier approved date linked beneath it. A separate run using the Mac helper returned six source-verified suggestions from the longer repository bill, including its description as an Event.
+
+## Guided sample review
+
+The revised layout passed keyboard checks at 1280 × 720, 390 × 844 and 320 × 650 pixels. Both bills stayed accessible from the opening screen. Approving the first date revealed **Compare follow-up bill**. Opening the earlier source and returning preserved the comparison. Escalation revealed **Open follow-up queue**. Completing the sample task required a note and the completed state survived reload.

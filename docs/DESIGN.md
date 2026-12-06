@@ -24,7 +24,9 @@ A broad case-management system, a free-form AI summary, and automatic approval w
 
 ## Document review interface
 
-The opening screen shows the selected matter and its saved document and follow-up counts. The two fictional bills are available directly from this screen. A visitor can also start with their own fictional text. During review, the source and suggested fields share a split view on wide screens and stack on phones.
+The opening screen puts both sample bills in one case file and groups paste and file intake below it. The navigation shows saved document and follow-up counts for the selected matter.
+
+In the earlier layout the reviewer had to find the date among five fields and return to the menu for the next bill. The two built-in bills now open at the treatment date. An approved first date reveals a shortcut to the comparison. An escalated field links to the follow-up queue. On wide screens the highlighted document sits beside the fields. On phones the sample date includes its source line above the editable value. Unedited samples get this treatment without changing the stored order or making any decision for the reviewer.
 
 | Reference | Choice in Matter Review |
 | --- | --- |

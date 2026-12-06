@@ -8,7 +8,7 @@ let storageAvailable = true;
 let analyzing = false;
 let browserWorker;
 const modes = {
-  'browser-ai': {engine:'browser-ai-v1', name:'Browser AI · MiniLM', caption:'AI matches field labels on this device. First use downloads about 36 MB.'},
+  'browser-ai': {engine:'browser-ai-v1', name:'Browser AI · MiniLM', caption:'AI runs in this browser. First use downloads about 36\u00a0MB.'},
   'rules': {engine:'pattern-based', name:'Rules', caption:'Rules match standard field labels in the document.'},
   'ai': {engine:'on-device', name:'On-device AI · Apple', caption:'Apple Intelligence runs locally on this Mac.'}
 };
@@ -82,6 +82,7 @@ function decide(review, fact, status, input) {
   const row = [...$('facts').children].find(item => item.dataset.factId === fact.id);
   row?.querySelector(`[data-decision="${status}"]`)?.focus({preventScroll:true});
   if (storageAvailable) message(`${fact.label} ${fact.status.toLowerCase()}.`);
+  row?.querySelector('.review-next')?.scrollIntoView({block:'nearest'});
 }
 
 function optionalText(id, value) {
@@ -148,7 +149,7 @@ function renderReader(review) {
   }
 }
 
-function renderField(review, fact, index) {
+function renderField(review, fact, index, kind) {
   const item = node('details', '', 'fact field-row');
   item.name = 'review-fields';
   item.dataset.factId = fact.id;
@@ -179,6 +180,11 @@ function renderField(review, fact, index) {
   input.setAttribute('aria-label', fact.label);
   const label = node('label', 'Review value', 'field-edit-label');
   label.htmlFor = input.id;
+  if (kind && fact.label === 'Treatment date') {
+    const excerpt = node('blockquote', fact.source, 'mobile-excerpt');
+    excerpt.prepend(node('span', kind === 'therapy' ? 'From therapy bill' : 'From follow-up bill'));
+    body.append(excerpt);
+  }
   body.append(label, input);
   if (prior.length) {
     const flag = node('div', 'Possible discrepancy. Check whether both documents describe the same event.', 'alert');
@@ -203,6 +209,22 @@ function renderField(review, fact, index) {
   }
   tools.append(source, actions);
   body.append(tools);
+  const next = node('div', '', 'review-next');
+  if (fact.status === 'Escalated') {
+    const queue = node('a', 'Open follow-up queue');
+    queue.href = '#follow-up';
+    queue.prepend(recordIcon('flag'));
+    next.append(queue);
+  } else if (kind && fact.label === 'Treatment date' && !returnToReview) {
+    if (kind === 'therapy' && isApproved(fact)) {
+      next.append(button('Compare follow-up bill', () => sample(true), 'quiet'));
+    } else if (kind === 'therapy' && fact.status === 'Pending Review') {
+      next.append(node('p', 'Check the highlighted date. Only approved values go into the matter record.'));
+    } else if (kind === 'follow-up' && !prior.length) {
+      next.append(node('p', 'The comparison uses approved dates from other bills.'), button('Open therapy bill', () => sample(), 'quiet'));
+    }
+  }
+  if (next.childElementCount) body.append(next);
   item.append(body);
   return item;
 }
@@ -223,20 +245,21 @@ function render() {
   const openTasks = reviews.flatMap(document => document.tasks || []).filter(task => task.status === 'Open');
   const approved = reviews.flatMap(document => document.facts.filter(isApproved).map(fact => [fact.label, fact.value, fact.source, fact.reviewer]));
   const facts = review?.facts || [];
+  const kind = sampleKind(review);
+  const date = kind && facts.find(fact => fact.label === 'Treatment date');
   if (selectedFact === undefined && facts.length) {
-    selectedFact = (facts.find(fact => fact.status === 'Pending Review') || facts[0]).id;
+    selectedFact = (date || facts.find(fact => fact.status === 'Pending Review') || facts[0]).id;
   }
   const pending = facts.filter(fact => fact.status === 'Pending Review').length;
   const reviewed = facts.length - pending;
   $('intake-home').hidden = workArea !== 'home';
   $('review-editor').hidden = workArea !== 'editor';
+  $('review-editor').classList.toggle('sample-review', Boolean(date));
   $('case-client').textContent = matterNames[matter];
   $('case-id').textContent = matter;
   $('sample-matter-note').hidden = matter === 'PI-1042';
   optionalText('topbar-matter', matter);
   $('print-matter').textContent = matter + ' · ' + matterNames[matter];
-  optionalText('case-doc-count', reviews.length);
-  optionalText('case-task-count', openTasks.length);
   optionalText('nav-saved-count', reviews.length);
   optionalText('nav-tasks-count', openTasks.length);
   $('document-title').textContent = $('filename').value.trim() || (review ? 'Pasted document' : 'Untitled document');
@@ -276,7 +299,9 @@ function render() {
     if (missing.length) $('warnings').append(node('div', `Missing expected fields: ${missing.join(', ')}. Review the original document manually.`, 'alert'));
     if (!facts.length) $('facts').append(node('p', 'No supported fields found. Read the source manually or check labels such as Provider, Treatment date, and Amount.', 'empty'));
     const fields = document.createDocumentFragment();
-    facts.forEach((fact, index) => fields.append(renderField(review, fact, index)));
+    // Feature the date in the sample workflow without reordering the stored evidence.
+    const ordered = date ? [date, ...facts.filter(fact => fact !== date)] : facts;
+    ordered.forEach((fact, index) => fields.append(renderField(review, fact, index, kind)));
     $('facts').append(fields);
     renderSelection();
   }
@@ -332,7 +357,7 @@ function enterReview() {
   }
 }
 
-function openReview(review, fieldId) {
+function openReview(review, fieldId, previous = null) {
   resetFeedback();
   enterReview();
   state.current = review;
@@ -341,11 +366,25 @@ function openReview(review, fieldId) {
   editingSource = false;
   selectedFact = fieldId;
   jumpedToSource = false;
-  returnToReview = null;
+  returnToReview = previous;
   save();
   restore();
   message('Opened saved review.');
-  $('source-reader').focus({preventScroll:true});
+  focusReview();
+}
+
+function focusReview() {
+  const sampleReview = $('review-editor').classList.contains('sample-review');
+  if (sampleReview) {
+    const summary = $('facts').querySelector('.field-row[open] summary');
+    summary?.focus({preventScroll:true});
+    if (matchMedia('(max-width:45rem)').matches) {
+      if (summary?.closest('.field-row') === $('facts').firstElementChild) {
+        $('suggestions-heading').closest('.panel').scrollIntoView({block:'start'});
+      } else summary?.scrollIntoView({block:'center'});
+      return;
+    }
+  } else $('source-reader').focus({preventScroll:true});
   window.scrollTo(0, 0);
 }
 
@@ -357,8 +396,7 @@ function showSource(review, fact) {
   }
   if (current()?.id !== review.id) {
     const previous = {review:current(), fieldId:selectedFact};
-    openReview(review, fact.id);
-    returnToReview = previous;
+    openReview(review, fact.id, previous);
   }
   selectedFact = fact.id;
   jumpedToSource = true;
@@ -493,6 +531,16 @@ function restore() {
 function renderMode() {
   const mode = modes[$('engine').value];
   const review = current();
+  if (workArea === 'home') {
+    const ready = state.reviews.some(saved => sampleKind(saved) === 'therapy'
+      && (saved.engine || 'pattern-based') === mode.engine
+      && saved.facts.some(fact => fact.label === 'Treatment date' && isApproved(fact)));
+    $('sample-guide').textContent = ready
+      ? 'The therapy bill has an approved treatment date. Open the follow-up bill to compare the two sources.'
+      : 'Start with the therapy bill. Compare its treatment date with the follow-up bill.';
+    $('sample').classList.toggle('featured', !ready);
+    $('conflict').classList.toggle('featured', ready);
+  }
   $('source-mode').textContent = review ? 'Results from ' + engineName(review) : '';
   $('ai-consent').hidden = mode === modes.rules;
   $('format-help').hidden = mode !== modes['browser-ai'] || !editingSource;
@@ -655,10 +703,7 @@ async function analyze() {
   save();
   render();
   if (storageAvailable) message(review.facts.length ? '' : 'No supported fields found. Use one labeled value per line.');
-  if (!$('review').hidden) {
-    $('source-reader').focus({preventScroll:true});
-    window.scrollTo(0, 0);
-  }
+  if (!$('review').hidden) focusReview();
 }
 
 function prepareDocument(area) {
@@ -687,14 +732,26 @@ function startDocument() {
   $('document').focus();
 }
 
+function billText(conflict, alternativeLabel = false) {
+  const dateHeading = conflict && alternativeLabel ? 'Date of service' : 'Treatment date';
+  return `FICTIONAL MEDICAL BILL\nMatter: PI-1042\nPatient: Jordan Ellis\nProvider: Harbor Physical Therapy\n${dateHeading}: ${conflict ? '2026-10-19' : '2026-10-12'}\nAmount: ${conflict ? '$425.00' : '$325.00'}\n\nTherapy session following a fictional motor vehicle incident.\nAll names and details in this sample are fictional.`;
+}
+
+// Recognize the unedited sample text, including reviews saved before guided navigation.
+function sampleKind(review) {
+  if (!review || review.matter !== 'PI-1042') return null;
+  if (review.text === billText(false)) return 'therapy';
+  if (review.text === billText(true) || review.text === billText(true, true)) return 'follow-up';
+  return null;
+}
+
 function sample(conflict = false) {
   if (analyzing) return;
   prepareDocument('editor');
   $('filename').value = conflict ? 'Fictional bill with discrepancy.txt' : 'Fictional therapy bill.txt';
   $('origin').value = 'Harbor Physical Therapy';
   $('matter').value = 'PI-1042';
-  const dateHeading = conflict && $('engine').value === 'browser-ai' ? 'Date of service' : 'Treatment date';
-  $('document').value = `FICTIONAL MEDICAL BILL\nMatter: PI-1042\nPatient: Jordan Ellis\nProvider: Harbor Physical Therapy\n${dateHeading}: ${conflict ? '2026-10-19' : '2026-10-12'}\nAmount: ${conflict ? '$425.00' : '$325.00'}\n\nTherapy session following a fictional motor vehicle incident.\nAll names and details in this sample are fictional.`;
+  $('document').value = billText(conflict, $('engine').value === 'browser-ai');
   save();
   render();
   if ($('engine').value === 'ai') {
@@ -704,8 +761,8 @@ function sample(conflict = false) {
   }
   // Both built-in samples are fictional by construction. Edits clear this flag.
   $('fictional').checked = true;
-  analyze();
   window.scrollTo(0, 0);
+  analyze();
 }
 
 $('sample').onclick = () => sample();

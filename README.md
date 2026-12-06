@@ -6,7 +6,7 @@ Matter Review is the CEN 4010 prototype **AI Assisted Incoming Document Review**
 
 ## Try Browser AI
 
-Open the [public demo](https://seanobate.github.io/matter-review/), leave **Browser AI · MiniLM** selected, and open **Therapy bill**. The first analysis downloads about 36 MB from the same site. The model runs on the visitor’s CPU in a WebAssembly worker. There is no login, API key, metered inference, or document upload to a server. Use fictional text only.
+Open the [public demo](https://seanobate.github.io/matter-review/), leave **Browser AI · MiniLM** selected, and select **Open therapy bill**. The first analysis downloads about 36 MB from the same site. The model runs on the visitor’s CPU in a WebAssembly worker. There is no login, API key, metered inference, or document upload to a server. Use fictional text only.
 
 The model matches short English field labels by meaning. For example, try pasting the fictional bill below under **New document**, confirm it is fictional, and choose **Analyze document**. The text to the right of each colon is copied from the source.
 
@@ -44,15 +44,21 @@ swiftc -parse-as-library server/local-model.swift -o .build/matter-review-model
 node server/server.mjs
 ```
 
-Choose **On-device AI · Apple** before opening **Therapy bill**. Confirm the text is fictional and select **Analyze document**. On-device AI accepts up to 4,000 characters per document. [Apple Foundation Models documentation](https://developer.apple.com/documentation/FoundationModels/generating-content-and-performing-tasks-with-foundation-models)
+Choose **On-device AI · Apple** before selecting **Open therapy bill**. Confirm the text is fictional and select **Analyze document**. On-device AI accepts up to 4,000 characters per document. [Apple Foundation Models documentation](https://developer.apple.com/documentation/FoundationModels/generating-content-and-performing-tasks-with-foundation-models)
 
 ## Demo walkthrough
 
-1. Open **Therapy bill**. Expand **Treatment date**, select **View source** to highlight the exact passage, and approve it. Open **Approved record** to see the accepted value.
-2. Return to **Document review**, choose **Sample documents**, then open **Follow-up bill**. Expand **Treatment date**, open the earlier source, and select **Return to comparison**. Escalate the date and open **Follow-up queue**. Add an owner, due date, and resolution note, then complete it.
-3. Reopen the document from **Saved documents** and analyze it again in the same mode. The existing review opens and no extra record is created.
-4. Under **Sample documents**, use **Choose file** to upload [the fictional bill with missing fields](samples/fictional-missing-fields.txt). Confirm the text is fictional and choose **Analyze document**. Check that the missing provider and treatment date are flagged. Edit its matter line to an unmatched ID and analyze it again to demonstrate the matter confirmation step.
-5. Reload the page and confirm the records and follow-ups persist. Use **Export backup** to save JSON. **Restore an exported backup** adds documents whose IDs are absent and preserves existing records.
+Start in a fresh browser profile with **Browser AI · MiniLM** selected. Use only fictional data.
+
+1. Select **Open therapy bill**. Check the highlighted October 12 date and select **Approve** for that field. The other four details remain pending. On a phone the quoted line appears above the editable value. **View source** opens it in the full document.
+2. Select **Compare follow-up bill**. The second bill says October 19. Open **Earlier source** and select **Return to comparison**. Both dates could be correct if they describe separate visits.
+3. Select **Escalate** and **Open follow-up queue**. Add an owner, a due date and a fictional resolution note. Choose **Mark completed**. Reload and check the task and **Approved record**. Closing the task does not approve the second date.
+
+### Additional checks
+
+- Reanalyze a saved document in the same matter and mode. The existing review opens.
+- Open **Sample documents** and use **Choose file** to load [the incomplete bill](samples/fictional-missing-fields.txt). Confirm it is fictional and select **Analyze document**. Look for missing provider and date warnings. Change its matter ID to PI-9999 and analyze again. Approval now requires matter confirmation.
+- **Export backup** saves JSON. **Restore an exported backup** adds documents with new IDs and preserves existing records.
 
 The [sample directory](samples/) contains fictional TXT files. Use fictional data throughout. Review data is stored in the current browser. Use the workspace removal control to clear it after the demo.
 

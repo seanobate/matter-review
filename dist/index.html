@@ -8,7 +8,7 @@
   <title>Matter Review | CEN 4010</title>
   <link rel="icon" href="assets/matter-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/bootstrap-components.css">
-  <link rel="stylesheet" href="workspace.css?v=e0279c27bd">
+  <link rel="stylesheet" href="workspace.css?v=44482af349">
   <link rel="stylesheet" href="records.css?v=6755ab71c8">
 </head>
 <body>
@@ -54,7 +54,7 @@
                 <option value="browser-ai">Browser AI · MiniLM</option>
                 <option value="rules">Rules</option>
               </select>
-              <button id="header-new" class="primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#plus-lg"></use></svg>New document</button>
+              <button id="header-new" aria-label="New document"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#plus-lg"></use></svg><span>New<span class="new-label"> document</span></span></button>
             </div>
           </header>
           <div id="analysis-status" hidden>
@@ -63,40 +63,33 @@
             <button class="quiet" id="use-rules" hidden>Use Rules</button>
           </div>
           <div id="intake-home">
-            <section class="case-cover" aria-labelledby="case-client">
+            <section class="case-cover" aria-labelledby="sample-heading">
               <div class="cover-copy">
-                <div class="case-index"><span class="index-rule" aria-hidden="true"></span>Active matter</div>
-                <h2 id="case-client">Jordan Ellis</h2>
-                <span class="case-ref" id="case-id">PI-1042</span>
-                <div class="case-counts"><a href="#saved"><strong id="case-doc-count">0</strong> Saved documents</a><a href="#follow-up"><strong id="case-task-count">0</strong> Open follow-ups</a></div>
+                <div class="case-index">Sample matter <span class="case-ref">PI-1042</span></div>
+                <h2 id="sample-heading">Jordan Ellis</h2>
+                <p id="sample-guide">Start with the therapy bill. Compare its treatment date with the follow-up bill.</p>
+                <p id="sample-matter-note" hidden>Opening a bill switches the active matter to PI-1042.</p>
+                <div class="bill-actions">
+                  <button id="sample" class="featured"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#file-earmark-text"></use></svg>Open therapy bill</button>
+                  <button id="conflict"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#file-earmark-diff"></use></svg>Open follow-up bill</button>
+                </div>
               </div>
               <div class="file-scene" aria-hidden="true"><div class="drafting-grid"></div><div class="file-assembly">
                 <div class="folder-back"></div><div class="insert insert-a"></div><div class="insert insert-b"><span></span></div>
-                <div class="folder-front"><div class="folder-label"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#folder2"></use></svg><span>Matter file</span></div><div class="folder-lines"></div><div class="folder-binding"></div></div>
+                <div class="folder-front"><div class="folder-label"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#folder2"></use></svg><span>PI-1042</span></div><div class="folder-lines"></div><div class="folder-binding"></div></div>
                 <div class="clip"></div>
               </div></div>
             </section>
-            <div class="intake-layout">
-              <section class="sample-list" aria-labelledby="sample-heading">
-                <header><h2 id="sample-heading">Sample documents</h2><p>Approve the therapy bill’s treatment date, then compare the follow-up bill.</p><p id="sample-matter-note" hidden>Both samples open Jordan Ellis’s matter (PI-1042).</p></header>
-                <button id="sample" class="sample-row" aria-label="Load fictional bill: Therapy bill">
-                  <span class="doc-tile"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#file-earmark-text"></use></svg></span>
-                  <span class="sample-info"><strong>Therapy bill</strong><small>Verify the provider, treatment date, and amount.</small></span>
-                  <span class="open-label">Open bill</span>
-                </button>
-                <button id="conflict" class="sample-row" aria-label="Load conflict example: Follow-up bill">
-                  <span class="doc-tile ochre"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#file-earmark-diff"></use></svg></span>
-                  <span class="sample-info"><strong>Follow-up bill</strong><small>Compare a different treatment date and amount.</small></span>
-                  <span class="open-label">Open bill</span>
-                </button>
-              </section>
-              <section class="import-pane" aria-labelledby="import-heading">
-                <div class="upload-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#upload"></use></svg></div>
-                <h2 id="import-heading">Use your own text</h2>
-                <p>Choose a fictional TXT file up to 1 MB or paste its contents.</p>
-                <div class="actions"><button id="upload-home" class="secondary">Choose file</button><button id="start-document" class="text-button">Paste text</button></div>
-              </section>
-            </div>
+            <section class="import-pane" aria-labelledby="import-heading">
+              <div>
+                <h2 id="import-heading">Import a document</h2>
+                <p>Add fictional text to <strong id="case-client">Jordan Ellis</strong> (<span id="case-id">PI-1042</span>). TXT files up to 1 MB.</p>
+              </div>
+              <div class="actions">
+                <button id="upload-home"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#upload"></use></svg>Choose file</button>
+                <button id="start-document" class="text-button">Paste text</button>
+              </div>
+            </section>
             <div class="privacy-note"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#shield-check"></use></svg><span>Fictional documents only. Reviews are saved in this browser.</span></div>
           </div>
           <div id="review-editor" hidden>
@@ -149,6 +142,6 @@
       <footer class="mobile-project"><a href="https://github.com/seanobate/matter-review">Source code</a><a href="https://github.com/seanobate/matter-review#run-with-on-device-ai">Apple AI setup</a></footer>
     </div>
   </div>
-  <script type="module" src="app.js?v=2aab6d4c06"></script>
+  <script type="module" src="app.js?v=0ee31cc0f6"></script>
 </body>
 </html>
