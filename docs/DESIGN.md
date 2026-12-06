@@ -14,7 +14,7 @@ Manual checklists preserve human control but duplicate work. A general-purpose c
 | Matching a field name across all documents produced unnecessary warnings. | Compare treatment data with the same provider and document category within a matter. Label differences as possible discrepancies. |
 | A missing field could consume the next line when a regular expression accepted any whitespace. | Restrict field separators to horizontal whitespace and flag missing expected fields. |
 | Potential model outputs can look authoritative and contain incorrect details. | Use guided generation with a fixed schema and verify the quote and value against the original text. Return only pending candidates without model access to actions or the record. |
-| A cloud API required available credit. The project must have zero API cost. | Run guided extraction through Apple Foundation Models on a compatible Mac. Keep the portable Rules path for reviewers without this hardware and SDK. |
+| A cloud API required available credit. The project must have zero API cost. | Run guided extraction through Apple Foundation Models on a compatible Mac. Provide browser-based MiniLM inference for visitors and keep an explicit Rules option. |
 
 ## Material AI assistance
 
@@ -33,3 +33,11 @@ The opening screen shows the selected matter and its saved document and follow-u
 | [USWDS file input](https://designsystem.digital.gov/components/file-input/) | Use a labeled native file chooser and put the accepted file type and size next to it. |
 
 The app includes Bootstrap breadcrumbs and status badges, Bootstrap Icons, and the Public Sans font. The assets are bundled with the project so the local demo can run offline. [Asset sources and licenses](../dist/assets/SOURCES.md)
+
+## Free public inference
+
+A visitor can run the same field review without an account, API credits, or an Apple model. MiniLM is a sentence encoder. The worker compares each short English heading with the reference phrases in `dist/browser-fields.mjs`. It uses the highest cosine similarity for each supported field and an extra group of administrative headings to ignore. The winning field needs a similarity of at least 0.55 and a margin of 0.06 over the runner-up. These similarity cutoffs are prototype settings. Their predictive accuracy is uncalibrated. A preliminary run mislabeled “Insured name” as a claim number and “Physician name” as a client. The examples now distinguish doctor names from client names and exclude several administrative headings. This small evaluation cannot establish accuracy on office records.
+
+The line parser copies the value and original quote. Document category, matter checks and discrepancy rules remain deterministic. Both model paths share `dist/model-validation.mjs` for unique quote, value and allowed-field checks. Review history and saved documents identify the extraction method. Running the same document in another mode creates a separate review. Nothing enters the approved record automatically.
+
+The worker fetches static model files only when requested and stays available for the next document in that tab. A failed load, cancellation, or timeout stops the run and offers an explicit Rules action. The original text stays available. Codex assisted with model integration, the rejection examples, and replaying the normal and failure cases. [Model sources and licenses](../dist/ai/SOURCES.md)

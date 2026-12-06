@@ -14,6 +14,9 @@ export function extract(text) {
       facts.push({id: `${label}-${match.index}`, label, value:(match[1] || match[0]).trim(), source:match[0], offset:match.index, status:'Pending Review'});
     }
   }
-  const category = /\b(bill|balance due|invoice)\b/i.test(text) ? 'Medical Bill' : /insurance|claim number/i.test(text) ? 'Insurance Correspondence' : /medical record|diagnosis|treatment/i.test(text) ? 'Medical Record' : /client (?:message|communication)|^From:/im.test(text) ? 'Client Communication' : 'Other';
-  return {facts, category};
+  return {facts, category: categoryFor(text)};
+}
+
+export function categoryFor(text) {
+  return /\b(bill|balance due|invoice)\b/i.test(text) ? 'Medical Bill' : /insurance|claim number/i.test(text) ? 'Insurance Correspondence' : /medical record|diagnosis|treatment/i.test(text) ? 'Medical Record' : /client (?:message|communication)|^From:/im.test(text) ? 'Client Communication' : 'Other';
 }

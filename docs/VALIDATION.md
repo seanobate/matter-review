@@ -14,10 +14,18 @@ The checks use fictional documents. The browser run used Node.js and Apple Found
 | NFR06–08 usability and fallback | Run Rules mode and exercise the two fictional bills in on-device AI mode. Reload the completed follow-up. | The source quote highlighted correctly. Model results remained pending until a reviewer acted. The completed follow-up persisted. A formal latency study remains open. |
 | NFR09–10 backup and audit | Test a valid older backup, duplicate IDs, and invalid source or task references. Inspect the human review history. | A compatible backup passed validation. Invalid backups were rejected. History records who, when, and the action. |
 
-Run all 12 automated checks with `node --test tests/*.test.mjs`. The [README](../README.md) gives the browser workflow and commands for repeating it.
+Run all 13 automated checks with `node --test tests/*.test.mjs`. The [README](../README.md) gives the browser workflow and commands for repeating it.
 
 [On-device browser evidence](evidence/matter-review-on-device-demo.jpg) shows the second fictional bill, an escalated discrepancy, and a completed follow-up after reload.
 
-The [public browser demo](https://seanobate.github.io/matter-review/) also passed source highlighting, approval, discrepancy detection, escalation, and persistence after reload. It uses Rules mode.
+The [public browser demo](https://seanobate.github.io/matter-review/) also passed source highlighting, approval, discrepancy detection, escalation, and persistence after reload. The earlier run used Rules mode.
 
 The redesigned workbench was exercised in a fresh Chrome profile at 1280 px and 390 px. Opening the treatment-date row highlighted its original quote. In the follow-up bill, the earlier-source link opened the first bill and the return control restored the comparison. Phone navigation returned focus from the source reader to the expanded field. The same run covered editing, duplicate detection, a missing reviewer name, escalation, follow-up completion, and reload.
+
+## Browser AI checks
+
+The automated test loads the bundled quantized MiniLM weights and inference runtime from disk. It maps five unfamiliar headings to the expected fields, checks each value and source offset, leaves decisions pending, and rejects repeated source phrases. An incomplete bill still triggers the missing provider and treatment date warnings.
+
+A fresh Chrome profile exercised both sample bills. Each returned five pending fields. The second bill used “Date of service” and linked the discrepancy to the approved “Treatment date” in the first bill. In a separate fictional input, “Billing facility”, “Date patient received care” and “Total payable” mapped to Provider, Treatment date and Amount. Rules omitted those three fields. Broader accuracy remains unmeasured.
+
+Blocking either the model download or WebAssembly produced a visible error. Explicitly choosing Rules completed analysis with the text intact. Cancellation and retry, the 4,000-character and 40-line limits, consent, matter confirmation, follow-up completion and reload were also checked. Browser AI requests were body-free GETs to the same origin.

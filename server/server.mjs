@@ -17,6 +17,17 @@ const assets = new Map([
   ['/assets/public-sans-latin.woff2', ['assets/public-sans-latin.woff2', 'font/woff2']],
   ['/app.js', ['app.js', 'text/javascript']],
   ['/extract.mjs', ['extract.mjs', 'text/javascript']],
+  ['/model-validation.mjs', ['model-validation.mjs', 'text/javascript']],
+  ['/browser-fields.mjs', ['browser-fields.mjs', 'text/javascript']],
+  ['/browser-worker.mjs', ['browser-worker.mjs', 'text/javascript']],
+  ['/ai/encoder.mjs', ['ai/encoder.mjs', 'text/javascript']],
+  ['/ai/model_quantized.onnx', ['ai/model_quantized.onnx', 'application/octet-stream']],
+  ['/ai/ort.wasm.min.mjs', ['ai/ort.wasm.min.mjs', 'text/javascript']],
+  ['/ai/ort-wasm-simd-threaded.mjs', ['ai/ort-wasm-simd-threaded.mjs', 'text/javascript']],
+  ['/ai/ort-wasm-simd-threaded.wasm', ['ai/ort-wasm-simd-threaded.wasm', 'application/wasm']],
+  ['/ai/tokenizer.json', ['ai/tokenizer.json', 'application/json']],
+  ['/ai/tokenizer_config.json', ['ai/tokenizer_config.json', 'application/json']],
+  ['/ai/tokenizers.mjs', ['ai/tokenizers.mjs', 'text/javascript']],
   ['/review-model.mjs', ['review-model.mjs', 'text/javascript']]
 ]);
 
@@ -68,4 +79,4 @@ createServer(async (request, response) => {
   } catch {
     json(response, 500, {error: 'App file could not be loaded.'});
   }
-}).listen(port, '127.0.0.1', () => console.log(`Matter Review at ${origin} (AI mode ${localModelAvailable ? 'available on device' : 'unavailable'})`));
+}).listen(port, '127.0.0.1', () => console.log(`Matter Review at ${origin} (Apple on-device AI ${localModelAvailable ? 'available on device' : 'unavailable'})`));
