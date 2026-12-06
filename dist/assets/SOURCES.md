@@ -7,6 +7,7 @@ Matter Review serves these files from its own origin, including during an offlin
 | `bootstrap-components.css` | Rules excerpted from `dist/css/bootstrap.css` in [Bootstrap 5.3.9](https://registry.npmjs.org/bootstrap/-/bootstrap-5.3.9.tgz), with local theme overrides. | [MIT](licenses/bootstrap.txt) |
 | `icons.svg` | 35 unmodified symbols from `bootstrap-icons.svg` in [Bootstrap Icons 1.13.2](https://registry.npmjs.org/bootstrap-icons/-/bootstrap-icons-1.13.2.tgz). Symbol IDs match the names in the [icon gallery](https://icons.getbootstrap.com/). | [MIT](licenses/bootstrap-icons.txt) |
 | `public-sans-latin.woff2` | Unmodified `files/public-sans-latin-wght-normal.woff2` from [Fontsource Variable Public Sans 5.3.0](https://registry.npmjs.org/@fontsource-variable/public-sans/-/public-sans-5.3.0.tgz). The package identifies the font revision as v21. [Public Sans project](https://github.com/uswds/public-sans) | [SIL Open Font License 1.1](licenses/public-sans.txt) |
+| `fraunces-latin.woff2`, `fraunces-italic-latin.woff2` | Unmodified `files/fraunces-latin-full-normal.woff2` and `files/fraunces-latin-full-italic.woff2` from [Fontsource Variable Fraunces 5.3.1](https://registry.npmjs.org/@fontsource-variable/fraunces/-/fraunces-5.3.1.tgz). Copyright 2020 [The Fraunces Project Authors](https://github.com/undercasetype/Fraunces). | [SIL Open Font License 1.1](licenses/fraunces.txt) |
 
 ## Bootstrap components
 

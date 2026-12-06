@@ -49,24 +49,9 @@ summary::-webkit-details-marker { display: none; }
 .page-header h1 { font: 500 clamp(2.1rem,3.4vw,3.4rem)/1.09 var(--serif); letter-spacing: -.055em; color: #172c22; }
 .page-header p { margin-top: .45rem; color: var(--sub); }
 .page-header button { flex-shrink: 0; }
-.case-cover { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; padding: clamp(1.6rem,3vw,3.2rem); border-radius: .5rem .5rem 0 0; background: #183d33; color: #fffcf0; }
-.cover-copy { width: 58%; }
-.case-index { display: flex; align-items: center; gap: .85rem; color: #f1d9a3; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 670; }
-.case-ref { padding-left: .85rem; border-left: 1px solid #81917a; color: #ecf2df; font: .88rem/1.1 ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .05em; }
-.case-cover h2 { margin: .65rem 0 .55rem; font: 400 clamp(2.3rem,4.5vw,4.25rem)/1.1 var(--serif); letter-spacing: -.045em; }
-.cover-copy p { max-width: 43ch; color: #e2eadf; line-height: 1.55; }
+
 #sample-matter-note { margin-top: .5rem; font-weight: 600; color: #f1d9a3; }
-.bill-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.45rem; }
-.bill-actions button { min-height: 2.9rem; color: #fffcf0; background: transparent; border-color: #899b8a; }
-.bill-actions button:hover { background: #31574a; }
-.bill-actions .featured { color: #1e3128; background: #efce85; border-color: #efce85; }
-.bill-actions .featured:hover { background: #ffdea0; }
-.bill-actions :focus-visible { outline-color: #f7dc9e; }
-.import-pane { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.4rem clamp(1.6rem,3vw,3.2rem); border: 1px solid #dbcdaa; border-top: 0; border-radius: 0 0 .5rem .5rem; background: #fffdf4; }
-.import-pane h2 { font: 500 1.4rem/1.25 var(--serif); letter-spacing: -.025em; }
-.import-pane p { margin-top: .32rem; color: var(--sub); font-size: .88rem; }
-.import-pane strong { font-weight: 600; }
-.import-pane .actions { gap: 1rem; }
+
 .privacy-note { display: flex; align-items: center; gap: .5rem; margin: 1.15rem .1rem 0; color: var(--sub); font-size: .81rem; }
 .privacy-note .icon { width: .95rem; height: .95rem; }
 .editor-line, .panel-heading, .fact-head { display: flex; justify-content: space-between; align-items: center; gap: .7rem; }
@@ -145,14 +130,7 @@ th { background: #f0f4ed; color: #415447; font-size: .81rem; }
   .editor-grid { grid-template-columns: minmax(0,1fr); }
   .page-header { align-items: flex-start; flex-wrap: wrap; gap: .7rem; margin-bottom: 1.1rem; }
   .page-header p { font-size: .94rem; }
-  .case-cover { padding: 1.4rem; }
-  .cover-copy { width: 100%; }
-  .case-index { font-size: .75rem; gap: .45rem; letter-spacing: .05em; }
-  .case-ref { font-size: .75rem; padding-left: .45rem; }
-  .case-cover h2 { font-size: 2.2rem; }
-  .bill-actions { margin-top: 1rem; gap: .45rem; }
-  .bill-actions button { flex: 1 0 11.5rem; }
-  .import-pane { padding: 1.1rem 1.4rem; }
+
   .settings summary #reviewer-label { display: none; }
 }
 @media (max-width: 23rem) {
@@ -322,11 +300,7 @@ th { background: #f0f4ed; color: #415447; font-size: .81rem; }
   .review-tools .new-label, .review-tools button .icon { display: none; }
   #breadcrumb-view { padding-left: 0; }
   .current-matter { white-space: nowrap; }
-  .case-cover { padding: 1.05rem; }
-  .case-cover h2 { margin: .4rem 0; }
-  .cover-copy p { font-size: .94rem; line-height: 1.4; }
-  .bill-actions { margin-top: .7rem; }
-  .bill-actions button { min-height: 2.75rem; }
+
 }
 
 /* Keep the workspace interactive throughout, with no minimum loading time. */
@@ -343,14 +317,14 @@ th { background: #f0f4ed; color: #415447; font-size: .81rem; }
   .field-chevron, .bill-actions button, .review-next a, .review-next button {
     transition: transform .16s ease, background-color .16s ease;
   }
-  .bill-actions button:active, .review-next button:active { transform: translateY(1px); }
+
   .just-decided { animation: badge-in .3s ease-out; }
   .mobile-excerpt, mark.source-highlight { animation: mark-in .48s ease-out; }
   .mobile-excerpt { --marker: #fff6dc; }
   #review-progress::-webkit-progress-value { transition: width .34s ease; }
   @keyframes view-in { from { opacity: 0; } }
   @keyframes sheet-in { from { opacity: .25; translate: 0 8px; } }
-  @keyframes folder-in { from { opacity: 0; translate: 12% 22%; rotate: 9deg; } }
+
   @keyframes mark-in {
     from, to { background-image: linear-gradient(var(--marker,#f5da82),var(--marker,#f5da82)); background-repeat: no-repeat; }
     from { background-size: 0% 100%; background-color: transparent; box-shadow: none; }
@@ -388,7 +362,7 @@ th { background: #f0f4ed; color: #415447; font-size: .81rem; }
   .page-header h1 { font-size:clamp(1.8rem, 3vw, 2.55rem); scroll-margin-top:1rem; }
   .page-header { margin-bottom:1rem; }
   .page-header p, #review-caption { max-width:75ch; font-size:.92rem; }
-  .main-content:has(.is-home:not([hidden])), .main-content:has(#review:not([hidden]) .intake-only:not([hidden])) {max-width:63rem}
+  .main-content:has(#review:not([hidden]) .intake-only:not([hidden])) {max-width:63rem}
   .intake-only .inspector, .earlier .inspector, .earlier #more-samples, .earlier #edit-source, .earlier .source-settings, .review-tools:has(button[hidden]) { display:none; }
   .intake-only .editor-grid, .earlier .editor-grid {display:block}
   .earlier .source-panel { max-width:48rem; }
@@ -417,21 +391,7 @@ th { background: #f0f4ed; color: #415447; font-size: .81rem; }
   .comparison div {font-weight:620;margin-top:.3rem}
   .comparison button.source {margin-top:0;min-height:1.8rem}
   .field-tools + .review-next {margin-top:.3rem}
-  .case-cover {border-radius:.8rem;min-height:16rem;padding:clamp(1.5rem,3.4vw,2.6rem);}
-  .case-cover h2 {font-size:clamp(2.15rem,4.4vw,3.15rem);}
-  .cover-copy {width:63%;}
-  .bill-actions .featured {order:-1;}
-  .exception { text-align:left; justify-content:flex-start; width:100%; margin-top:.9rem; padding:1.2rem 1.5rem; gap:.9rem; border-radius:.72rem; border-color:var(--line);font-size:1rem; }
-  .exception > .icon:first-child { width:1.6rem; height:1.6rem; }
-  .exception > .icon:last-child { margin-left:auto }
-  .exception small { display:block; margin-top:.25rem; font-size:.86rem; font-weight:440; color:var(--sub) }
-  .import-pane { padding:1.5rem .1rem; border:0; border-bottom:1px solid var(--line); border-radius:0; background:none; }
-  .bill-art { position:absolute; right:0; top:50%; width:34%; transform:translateY(-50%); height:10rem; }
-  .bill-art div {position:absolute; inset:-.9rem auto auto 2%; width:57%; height:8.5rem; transform:rotate(-9deg); background:#eee6d0; border-radius:.35rem; padding:1rem; box-shadow:0 5px 20px #081d194f; color:#183d33;}
-  .bill-art div + div {top:3.3rem;left:28%;transform:rotate(5deg);background:#fffdf5;}
-  .bill-art small {display:block;text-transform:uppercase;letter-spacing:.075em;font-size:.66rem;font-weight:650;}
-  .bill-art em {font:1.8rem/1.45 var(--serif); background:linear-gradient(transparent 58%,#f6d783 58%);}
-  .bill-art div::after {content:"";display:block;width:76%;height:.7rem;border-block:1px solid #c9c9ba;margin-top:.6rem;}
+
 }
 @media (max-width:58rem) {
   .head-inner {display:grid;grid-template-columns:1fr auto;gap:.4rem;padding:.55rem 1rem}
@@ -443,10 +403,8 @@ th { background: #f0f4ed; color: #415447; font-size: .81rem; }
 }
 @media screen and (max-width:45rem) {
   .main-content {padding:1.05rem .95rem 1.5rem}
-  .bill-art,.avatar {display:none}
-  .case-cover {min-height:0;}
-  .cover-copy {width:100%;}
-  .exception {padding:1rem}
+  .avatar {display:none}
+
   .editor-grid {grid-template-columns:minmax(0,1fr)}
   .reading:not(.earlier) .inspector {grid-row:1;}
   .field-tools .actions .primary {flex:1 0 100%}
@@ -463,10 +421,7 @@ th { background: #f0f4ed; color: #415447; font-size: .81rem; }
   #header-new {min-height:2rem;font-size:.82rem}
   .mobile-excerpt {overflow-wrap:anywhere;}
 }
-@media screen and (prefers-reduced-motion:no-preference) {
-  .bill-art div { animation: sheet-in .36s ease-out backwards }
-  .bill-art div + div {animation-delay:.12s}
-}
+
 .panel { min-width:0; border:1px solid var(--line); background:white; border-radius:.65rem; }
 @media screen {
   .main-content:has(#follow-up:not([hidden])) { max-width:55rem; }

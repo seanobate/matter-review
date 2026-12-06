@@ -19,7 +19,7 @@ Amount: $85.00
 Treatment date:
 All names and details are fictional. Empty fields require manual review.`;
 const modes = {
-  'browser-ai': {engine:'browser-ai-v1', name:'Browser AI · MiniLM', caption:'AI runs in this browser. First use downloads about 36\u00a0MB.'},
+  'browser-ai': {engine:'browser-ai-v1', name:'Browser AI · MiniLM', caption:'Browser AI runs locally. First use downloads about 36\u00a0MB.'},
   'rules': {engine:'pattern-based', name:'Rules', caption:'Rules match standard field labels in the document.'},
   // A fresh analysis must not reopen an older Mac review with an omitted ID.
   'ai': {engine:'on-device-v2', name:'On-device AI · Apple', caption:'Apple Intelligence runs locally on this Mac.'}
@@ -914,12 +914,13 @@ function renderMode() {
   const mode = modes[$('engine').value];
   const review = workArea === 'home' ? null : current();
   if (workArea === 'home') {
+    $('mode-description').textContent = mode.caption;
     const ready = state.reviews.some(saved => sampleKind(saved) === 'therapy'
       && (saved.engine || 'pattern-based') === mode.engine
       && saved.facts.some(fact => fact.label === 'Treatment date' && isApproved(fact)));
     $('sample-guide').textContent = ready
       ? 'You’ve approved the first date. Open the follow-up bill to compare the two.'
-      : 'Two bills came in for Jordan Ellis. Check the first date, then decide what to do with the second.';
+      : 'Jordan Ellis has two therapy bills with visit dates a week apart. Check each date against the original bill.';
     $('replay').hidden = !state.reviews.length;
     $('conflict').hidden = !ready;
     $('sample').classList.toggle('featured', !ready);
@@ -953,6 +954,7 @@ function renderMode() {
     if (editingSource) caption = 'If you edit the text, analyze it again to review the changes.';
     if (returnToReview) caption = 'This is the bill the earlier value came from.';
   }
+  $('review').setAttribute('aria-labelledby', workArea === 'home' ? 'sample-heading' : 'review-title');
   $('review-title').textContent = title;
   $('review-caption').textContent = caption;
   $('header-new').hidden = workArea === 'home' || !review;

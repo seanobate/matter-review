@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#173e35">
+  <meta name="theme-color" content="#123d40">
   <meta name="description" content="Review incoming fictional case documents, verify their source, and build a matter record.">
   <title>Matter Review | CEN 4010</title>
   <link rel="icon" href="assets/matter-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/bootstrap-components.css?v=8e9fdbfa68">
-  <link rel="stylesheet" href="workspace.css?v=1e2b294bc7">
-  <link rel="stylesheet" href="records.css?v=698ea90874">
-  <link rel="stylesheet" href="tasks.css?v=97f944624d">
-  <link rel="stylesheet" href="theme.css?v=cca5fedec1">
+  <link rel="stylesheet" href="workspace.css?v=bf7be9e8fe">
+  <link rel="stylesheet" href="records.css?v=442839fe9b">
+  <link rel="stylesheet" href="tasks.css?v=84d1177767">
+  <link rel="stylesheet" href="theme.css?v=3287546924">
   <link rel="stylesheet" href="feedback.css?v=9ed3863cd6">
 </head>
 <body>
@@ -34,7 +34,7 @@
   <a class="skip-link" href="#workspace-main">Skip to workspace</a>
   <div class="shell" id="shell" inert>
     <header class="site-head"><div class="head-inner">
-      <a class="identity" href="#review"><img src="assets/matter-icon.svg" alt="" width="38" height="42"><span>Matter Review</span></a>
+      <a class="identity" href="#review"><img src="assets/matter-icon.svg" alt="" width="38" height="42"><span>Matter <i>Review</i></span></a>
         <nav class="nav" aria-label="Workspace">
           <a href="#review" data-view="review" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg?v=e36787104f#inbox"></use></svg><span>Review</span></a>
           <a href="#saved" data-view="saved"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg?v=e36787104f#folder2-open"></use></svg><span>Saved</span><span id="nav-saved-count" class="nav-count"></span></a>
@@ -83,34 +83,32 @@
           </div>
           <div id="intake-home">
             <section class="case-cover" aria-labelledby="sample-heading">
+              <div class="case-index"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg?v=e36787104f#folder2-open"></use></svg>Fictional case <span class="case-ref">PI-1042</span></div>
               <div class="cover-copy">
-                <div class="case-index">Fictional case <span class="case-ref">PI-1042</span></div>
-                <h2 id="sample-heading">Do the dates match?</h2>
+                <h1 id="sample-heading">One visit <em>or two?</em></h1>
                 <p id="sample-guide">Start with the therapy bill. Compare its treatment date with the follow-up bill.</p>
                 <p id="sample-matter-note" hidden>These examples open case PI-1042.</p>
                 <div class="bill-actions">
-                  <button id="sample" class="btn featured"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg?v=e36787104f#file-earmark-text"></use></svg>Open therapy bill</button>
-                  <button id="conflict" class="btn" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg?v=e36787104f#file-earmark-diff"></use></svg>Open follow-up bill</button>
+                  <button id="conflict" class="btn" hidden>Open follow-up bill<svg class="icon" aria-hidden="true"><use href="assets/icons.svg?v=e36787104f#arrow-right"></use></svg></button>
+                  <button id="sample" class="btn featured">Open therapy bill<svg class="icon" aria-hidden="true"><use href="assets/icons.svg?v=e36787104f#arrow-right"></use></svg></button>
                 </div>
                 <a id="replay" href="?practice" target="_blank" rel="noopener" hidden>Start fresh in a new tab</a>
               </div>
-              <div class="bill-art" aria-hidden="true">
-                <div><small>Therapy bill</small><em>Oct 12</em></div>
-                <div><small>Follow-up bill</small><em>Oct 19</em></div>
-              </div>
+              <img class="bill-art" src="assets/therapy-pair.svg?v=ac68ba957e" alt="" width="405" height="300">
             </section>
-            <button id="mismatch" class="btn exception"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg?v=e36787104f#shield-exclamation"></use></svg><span>Try a wrong case ID <small>Check that a bill for another case can’t be approved by mistake.</small></span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg?v=e36787104f#arrow-right"></use></svg></button>
+            <button id="mismatch" class="btn exception"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg?v=e36787104f#shield-exclamation"></use></svg><span>Try a wrong case ID <small>See what blocks an approval.</small></span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg?v=e36787104f#arrow-right"></use></svg></button>
             <section class="import-pane" aria-labelledby="import-heading">
+              <svg class="icon" aria-hidden="true"><use href="assets/icons.svg?v=e36787104f#file-earmark-text"></use></svg>
               <div>
-                <h2 id="import-heading">Have your own example?</h2>
-                <p>Use fictional text for <strong id="case-client">Jordan Ellis</strong> (<span id="case-id">PI-1042</span>). TXT files up to 1 MB.</p>
+                <h2 id="import-heading">Use your own example</h2>
+                <p>Fictional text for <strong id="case-client">Jordan Ellis</strong> (<span id="case-id">PI-1042</span>). TXT files up to 1 MB.</p>
               </div>
               <div class="actions">
                 <button id="upload-home"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg?v=e36787104f#upload"></use></svg>Choose file</button>
                 <button id="start-document" class="text-button">Paste text</button>
               </div>
             </section>
-            <div class="privacy-note"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg?v=e36787104f#shield-check"></use></svg><span>Fictional documents only. Reviews are saved in this browser.</span></div>
+            <div class="privacy-note"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg?v=e36787104f#shield-check"></use></svg><span>Use fictional documents only. Reviews stay in this browser. <span id="mode-description"></span></span></div>
           </div>
           <div id="review-editor" hidden>
             <div class="editor-line"><button id="back-to-review" class="primary" hidden>Return to comparison</button><button class="text-button" id="more-samples"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg?v=e36787104f#files"></use></svg>Examples</button><span id="source-mode"></span></div>
@@ -201,6 +199,6 @@
       </div>
     </form>
   </dialog>
-  <script type="module" src="app.js?v=4146206327" onerror="offerReload('The workspace could not load. Check your connection.')"></script>
+  <script type="module" src="app.js?v=13ef7fc3f8" onerror="offerReload('The workspace could not load. Check your connection.')"></script>
 </body>
 </html>
