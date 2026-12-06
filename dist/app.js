@@ -119,7 +119,8 @@ window.addEventListener('resize', placeFeedback);
 window.addEventListener('scroll', placeFeedback);
 document.addEventListener('animationend', placeFeedback);
 
-function message(text) {
+function message(text, blocked = false) {
+  $('message').classList.toggle('blocked', blocked);
   $('message').textContent = text;
   if (text) dismissFeedback();
   else if (!feedback.hidden) requestAnimationFrame(placeFeedback);
@@ -169,7 +170,7 @@ function decide(review, fact, status, input) {
     return;
   }
   if (status === 'Approved' && review.matterConfirmed === false) {
-    message('Approval blocked. Check the case ID before confirming.');
+    message('Approval blocked. Check the case ID before confirming.', true);
     const notice = $('warnings').querySelector('.case-warning strong');
     notice.textContent = fact.label + ' was not approved · Check the case ID';
     notice.tabIndex = -1;

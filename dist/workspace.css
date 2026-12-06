@@ -648,3 +648,10 @@ th { background: #f0f4ed; color: #415447; font-size: .81rem; }
     background:var(--violet-soft);color:var(--violet);border-color:#cebafb;box-shadow:inset 0 3px var(--violet);
   }
 }
+@media screen {
+  #message.blocked:not(:empty) {
+    border-color:#ce3b44;
+    background:#fff0ef;
+    color:#821833;
+  }
+}
