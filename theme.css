@@ -1,15 +1,30 @@
-/* Case colors carry through the tabs, document review and record. */
+@font-face {
+  font-family: Fraunces;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("assets/fraunces-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: Fraunces;
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("assets/fraunces-italic-latin.woff2") format("woff2");
+}
+
 @media screen {
   :root {
+    --serif: Fraunces, Georgia, serif;
     --ink: #142e30;
-    --sub: #486365;
-    --line: #cbdcda;
-    --canvas: #f5f9f8;
+    --sub: #466263;
+    --line: #ccd7d2;
+    --canvas: #f8f7f2;
     --rail: #e8f5f1;
     --accent: #006453;
     --hover: #004a40;
-    --teal: #054745;
-    --mint: #6af0bd;
+    --teal: #123d40;
+    --mint: #80efbf;
     --gold: #ffbf38;
     --blue: #174bbe;
     --blue-soft: #edf3ff;
@@ -19,161 +34,213 @@
     --green-soft: #e2f7e9;
   }
 
-  .identity, .settings > summary, .page-header h1 { color: var(--teal); }
-  .identity { letter-spacing: -.04em; }
-  .current-matter { white-space: nowrap; }
+  /* The active index tab meets the sheet beneath it. */
+  .site-head {background:var(--teal);border:0}
+  .head-inner {padding-block:0;min-height:4.55rem}
+  .identity {color:white;letter-spacing:-.045em;font-weight:600}
+  .identity i {font-weight:500;color:var(--mint)}
+  .identity img {filter:brightness(1.08)}
+  .nav {align-self:end;gap:.35rem}
   .nav a {
-    --tab-color: var(--teal);
-    --tab-tint: var(--rail);
-    color: var(--ink);
-    font-weight: 620;
-    border-radius: .55rem;
+    --edge:var(--mint);
+    --tab-text:var(--teal);
+    --tint:var(--rail);
+    color:#eff8f4;
+    border-radius:.65rem .65rem 0 0;
+    padding:.95rem 1rem 1.08rem;
+    font-weight:590;
+    white-space:nowrap;
+    transition:background-color .15s, color .15s;
   }
-  .nav [data-view="saved"] { --tab-color: var(--blue); --tab-tint: var(--blue-soft); }
-  .nav [data-view="follow-up"] { --tab-color: var(--violet); --tab-tint: var(--violet-soft); }
-  .nav [data-view="approved"] { --tab-color: var(--green); --tab-tint: var(--green-soft); }
-  .nav .icon { color: var(--tab-color); }
-  .nav-count { color: var(--tab-color); background: var(--tab-tint); font-weight: 700; }
-  .nav a:hover { color: var(--tab-color); background: var(--tab-tint); }
-  .nav a[aria-current] { color: white; background: var(--tab-color); }
-  .nav a[aria-current] .icon { color: inherit; }
-  .nav [data-view="review"][aria-current] .icon { color: var(--mint); }
+  .nav [data-view="saved"] {--edge:#9dbfff;--tab-text:var(--blue);--tint:#d7e4ff}
+  .nav [data-view="follow-up"] {--edge:#ddbbff;--tab-text:var(--violet);--tint:#ecdbfc}
+  .nav [data-view="approved"] {--edge:#97eca2;--tab-text:var(--green)}
+  .nav .icon {color:var(--edge)}
+  .nav a:hover {background:#235257;color:white}
+  .nav a[aria-current] {background:var(--canvas);color:var(--tab-text);box-shadow:inset 0 4px var(--edge);font-weight:720}
+  .nav a[aria-current] .icon {color:inherit}
+  .nav-count {background:var(--tint);color:var(--tab-text);font-size:.73rem;font-weight:700}
+  .nav a:focus-visible {outline-offset:-4px;outline-color:var(--edge)}
+  .nav a[aria-current]:focus-visible {outline-color:var(--tab-text)}
+  .current-matter {white-space:nowrap}
+  .settings > summary {color:white;padding-inline:.6rem;border:1px solid #618383;border-radius:.5rem}
+  .settings > summary:hover,.settings[open] > summary {background:#235257}
+  .settings[open] > summary .icon {transform:rotate(180deg)}
+  .identity:focus-visible,.settings > summary:focus-visible {outline-color:var(--gold)}
+  .avatar {background:var(--mint);border:0;color:var(--teal)}
+  .settings-body {box-shadow:0 .8rem 2rem #123d402b}
+  .settings-body h2 {color:var(--teal);font:600 1.25rem var(--serif)}
+  .page-header h1 {color:var(--teal);font-weight:520;letter-spacing:-.04em}
 
-  .settings > summary {
-    padding-inline: .65rem;
-    border: 1px solid var(--line);
-    border-radius: .55rem;
+  /* The main sample is a manila folder. Other intake paths share a plain index. */
+  .is-home .page-header {display:none}
+  .main-content:has(.is-home:not([hidden])) {max-width:69rem;padding-block:clamp(1.65rem,4vh,3rem) .65rem}
+  #intake-home {padding-top:2.55rem}
+  .case-cover {
+    --edge:#cba150;
+    --paper:#ffedb6;
+    position:relative;
+    display:flex;
+    align-items:center;
+    min-height:clamp(18.5rem,30vw,21rem);
+    padding:clamp(1.6rem,4vw,3.15rem);
+    border:1px solid var(--edge);
+    border-radius:0 .92rem .92rem .92rem;
+    background:linear-gradient(110deg,#fff2c7,transparent 85%),var(--paper);
+    box-shadow:0 4px #dda74a,0 5px #b98c45,0 18px 26px -19px #67512565;
   }
-  .settings > summary:hover, .settings[open] > summary { background-color: var(--rail); border-color: var(--accent); }
-  .settings[open] > summary .icon { transform: rotate(180deg); }
-  .avatar { color: var(--teal); background: var(--mint); border: 0; }
-  .settings-body { box-shadow: 0 .7rem 2rem #0547452b; }
-  .settings-body h2 { color: var(--teal); font: 600 1.25rem var(--serif); }
-  .settings-body :is(input, select):focus { border-color: var(--accent); }
+  .case-index {
+    position:absolute;
+    bottom:100%;
+    left:-1px;
+    display:flex;
+    gap:.6rem;
+    align-items:center;
+    padding-inline:1.2rem;
+    height:2.55rem;
+    border:1px solid var(--edge);
+    border-bottom:0;
+    border-radius:.65rem .65rem 0 0;
+    color:#664312;
+    background:#fff2c7;
+    font-size:.75rem;
+    letter-spacing:.075em;
+    font-weight:700;
+    text-transform:uppercase;
+  }
+  .case-ref {padding-left:.58rem;border-left:1px solid #c59a4b;font:620 .85rem/1 ui-monospace,monospace;}
+  .cover-copy {width:54%;z-index:1}
+  .cover-copy h1 {
+    color:var(--teal);
+    font:510 clamp(2.45rem,4.5vw,3.8rem)/1.08 var(--serif);
+    letter-spacing:-.055em;
+    text-wrap:balance;
+  }
+  .cover-copy h1 em {
+    white-space:nowrap;
+    font-weight:500;
+    background: linear-gradient(177deg, transparent 64%, #ffbc35 65% 87%, transparent 88%);
+  }
+  .cover-copy p {margin-top:.9rem;max-width:40ch;color:#364641;line-height:1.58;text-wrap:pretty}
+  #sample-matter-note {color:#774415}
+  .bill-actions {display:flex;flex-wrap:wrap;gap:.65rem;margin-top:1.38rem}
+  .bill-actions button {min-height:3.08rem;border-radius:.46rem;border-color:#b89b5c;background:#fff6db; color:var(--teal)}
+  .bill-actions .featured {font-size:.95rem;font-weight:660;padding-inline:1.12rem;gap:.95rem;background:var(--teal);color:white;border:1px solid var(--teal);box-shadow:0 3px 0 #062328}
+  .bill-actions .featured .icon {color:var(--mint)}
+  .bill-actions .featured:hover {background:#07564d}
+  .bill-actions button:not(.featured) .icon {display:none}
+  .bill-actions button:not(.featured):hover {background:white}
+  .bill-actions .featured:active {box-shadow:0 1px 0 #062328;}
+  #replay {color:var(--teal);font-weight:530}
+  .bill-art {position:absolute;right:1.5%;width:43%;max-height:100%;height:auto;object-fit:contain;pointer-events:none}
 
-  .case-cover { color: white; background: var(--teal); }
-  /* A squared paper backdrop under the overlapping bills. */
-  .case-cover::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 0 60%;
-    z-index: -1;
-    clip-path: polygon(25% 0, 100% 0, 100% 100%, 0 100%);
-    background:
-      linear-gradient(90deg, #007b6340 1px, transparent 1px),
-      linear-gradient(#007b6340 1px, transparent 1px),
-      var(--mint);
-    background-size: 1.4rem 1.4rem;
+  .exception,.import-pane {
+    width:100%;
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr) auto;
+    gap:1.1rem;
+    align-items:center;
+    text-align:left;
+    padding:1.25rem 1.1rem;
+    border:0;
+    border-radius:0;
+    border-bottom:1px solid #cbd3ca;
+    background:transparent;
   }
-  .case-index { color: var(--mint); }
-  .case-ref { border-color: #78ad9d; color: #dcfff1; }
-  .cover-copy p { color: #e7f8f3; }
-  #replay, #sample-matter-note { color: #ffe9a6; }
-  .bill-actions .featured {
-    background: var(--gold);
-    border-color: var(--gold);
-    color: #282010;
-    font-weight: 720;
-    box-shadow: 0 3px 0 #cc8322;
-  }
-  .bill-actions .featured:hover { background: #ffd366; border-color: #ffd366; }
-  .bill-actions .featured:active { box-shadow: 0 1px 0 #cc8322; }
-  .bill-actions button:not(.featured):hover { background: var(--accent); }
-  .case-cover :focus-visible { outline-color: white; }
-
-  .bill-art {
-    display: block;
-    pointer-events: none;
-    container-type: inline-size;
-    width: 34%;
-    right: 2.5%;
-    height: auto;
-    aspect-ratio: 1.45;
-  }
-  .bill-art div {
-    --tab: var(--blue);
-    --highlighter: var(--mint);
-    inset: 3% auto auto 2%;
-    width: 54%;
-    height: 66%;
-    padding: 5% 6%;
-    color: var(--ink);
-    background: #fffefa;
-    border-radius: 1.8cqi;
-    box-shadow: 0 .8cqi 0 #dedbc9, 0 3cqi 5cqi #002c3259;
-    transform: rotate(-8deg);
-  }
-  .bill-art div + div {
-    --tab: var(--violet);
-    --highlighter: var(--gold);
-    top: 32%;
-    left: 42%;
-    transform: rotate(8deg);
-    background: white;
-  }
-  .bill-art div::before {
-    content: "";
-    position: absolute;
-    width: 24%;
-    height: 9%;
-    top: -6%;
-    right: 9%;
-    background: var(--tab);
-    border-radius: .9cqi .9cqi 0 0;
-  }
-  .bill-art small { color: var(--tab); font-size: 3.75cqi; font-weight: 730; letter-spacing: .04em; }
-  .bill-art em { font-size: 10.4cqi; background: linear-gradient(transparent 55%, var(--highlighter) 55%); }
-  .bill-art div::after {
-    width: 96%;
-    height: 6.5cqi;
-    margin-top: 4cqi;
-    border: 0;
-    background:
-      linear-gradient(#bfced4 0 0) top left / 100% .85cqi,
-      linear-gradient(#bfced4 0 0) bottom left / 63% .85cqi;
-    background-repeat: no-repeat;
-  }
-
-  .exception { border-color: #a8bee9; color: var(--blue); background: var(--blue-soft); }
-  .exception:hover { color: #163c90; background: #e1ebff; border-color: var(--blue); }
-  .exception small { color: #354e72; }
-  #header-new, #upload-home { color: var(--blue); border-color: #94afdc; }
-  #header-new:hover, #upload-home:hover { background: var(--blue-soft); border-color: var(--blue); }
-  #start-document { color: var(--blue); }
-  .privacy-note .icon { color: var(--accent); }
+  .exception {margin-top:1.2rem;color:var(--blue)}
+  .exception > span,.import-pane h2 {font:540 1.28rem/1.25 var(--serif);letter-spacing:-.025em;color:var(--teal)}
+  .import-pane p,.exception small {display:block;margin-top:.25rem;color:var(--sub);font:440 .89rem/1.44 "Public Sans",sans-serif;letter-spacing:0}
+  .exception > .icon:first-child,.import-pane > .icon {width:2.9rem;height:2.9rem;padding:.67rem;border-radius:50%;background:#fce0d5;color:#9b3730}
+  .import-pane > .icon {color:var(--blue);background:#dee9ff}
+  .exception > .icon:last-child {margin-inline:1rem;width:1.25rem}
+  .exception:hover {background:white}
+  .import-pane .actions {gap:.88rem}
+  .import-pane strong {font-weight:580}
+  #header-new,#upload-home {color:var(--blue);border-color:#94afdc}
+  #header-new:hover,#upload-home:hover {background:var(--blue-soft)}
+  #start-document {color:var(--blue)}
+  .privacy-note {align-items:baseline;line-height:1.6;margin-inline:1.1rem;}
+  .privacy-note .icon {align-self:flex-start;margin-top:.18rem;color:var(--accent)}
+  #practice-note {color:var(--sub)}
+  #practice-note a {font-weight:580}
 }
 
-@media screen and (58rem < width <= 65rem) {
-  .head-inner { gap: .8rem; padding-inline: 1.4rem; }
-  .identity { font-size: 1.2rem; }
-  .nav a { padding-inline: .65rem; white-space: nowrap; }
+@media screen {
+  .panel-heading h2 {font:570 1.22rem/1.2 var(--serif);letter-spacing:-.024em}
+  .document-mat {background:#e7edf0;padding-bottom:1.4rem}
+  .paper {
+    position:relative;
+    border-color:#c9cec6;
+    box-shadow:0 4px 0 -1px #fffdf5,0 5px 0 -1px #c9cec6,0 11px 14px -6px #29434e24;
+  }
+  .paper::after {
+    content:'';
+    position:absolute;
+    right:-1px;top:-1px;
+    border: .65rem solid #e7edf0;
+    border-radius:0 0 0 .25rem;
+    border-left-color:#e8dfc9;
+    border-bottom-color:#e8dfc9;
+    pointer-events:none;
+  }
+  .paper-type {padding-right:1rem}
+  .paper h3 {color:var(--teal);border-color:#cfbd97}
+  #source-reader,.paper textarea {font-family:Georgia,serif}
+  .date-comparison b, .date-comparison input.field-value {font-variant-numeric:tabular-nums}
+  .date-note strong {background:linear-gradient(176deg,transparent 55%,#ffdc86 55% 95%,transparent 96%)}
 }
 
+@media screen and (58rem < width <= 68rem) {
+  .head-inner {gap:.7rem;padding-inline:1rem}
+  .identity {font-size:1.15rem}
+  .nav a {padding-inline:.6rem}
+}
+@media screen and (max-width:58rem) {
+  .head-inner {padding-block:.55rem 0}
+  .nav a {padding-inline:.4rem}
+}
 @media screen and (max-width:45rem) {
-  .settings > summary { min-height: 2.25rem; }
-  .nav a { font-weight: 580; }
-  .nav a:has(.nav-count:not(:empty)) { display: grid; grid-template-columns: auto auto; justify-items: center; }
-  .nav-count { position: static; grid-area: 1/2; }
-  .nav-count:not(:empty) { justify-self: start; }
-  .nav .icon:has(~ .nav-count:not(:empty)) { justify-self: end; }
-  .nav span:has(+ .nav-count:not(:empty)) { grid-column: span 2; }
-  .case-cover { padding: 1.3rem; }
-  .case-cover::before { display: none; }
-  .case-cover h2 { width: 55%; min-height: 6.25rem; display: grid; align-items: center; text-wrap: balance; font-size: clamp(1.57rem, 7.8vw, 2.4rem); }
-  .bill-art { width: 37%; max-width: 7.8rem; top: 5.65rem; right: 5%; }
-  .bill-art div { width: 59%; padding: 6% 5%; }
-  .bill-art div + div { top: 40%; left: 38%; }
-  .bill-art em { font-size: 13.5cqi; }
-  .bill-art small { display: none; }
-  .bill-actions { margin-top: 1rem; }
+  .nav {gap:.1rem}
+  .nav a {padding:.65rem .1rem .55rem;font-size:.75rem;white-space:normal}
+  .settings > summary {min-height:2.25rem}
+  .nav a:has(.nav-count:not(:empty)) {display:grid;grid-template-columns:auto auto;justify-items:center}
+  .nav-count {position:static;grid-area:1/2}
+  .nav-count:not(:empty) {justify-self:start}
+  .nav .icon:has(~ .nav-count:not(:empty)) {justify-self:end}
+  .nav span:has(+ .nav-count:not(:empty)) {grid-column:span 2}
+  .main-content:has(.is-home:not([hidden])) {padding-top:1.35rem}
+  .case-cover {padding:clamp(1rem,5vw,1.65rem);min-height:0}
+  .case-index {font-size:.7rem;padding-inline:.8rem;gap:.45rem}
+  .cover-copy {width:100%}
+  .cover-copy h1 {
+    display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+    width:52%;min-height:clamp(5.5rem,28vw,10rem);
+    font-size:clamp(1.78rem,8.5vw,3.2rem);
+  }
+  .bill-art {width:44%;max-width:16rem;top:.85rem;right:2%}
+  .cover-copy p {margin-top:.6rem;font-size:.94rem}
+  .bill-actions {margin-top:1rem}
+  .bill-actions button {flex:1 1 auto}
+  .bill-actions .featured {gap:.55rem;padding-inline:.6rem}
+  .exception,.import-pane {gap:.72rem;padding:1rem .3rem}
+  .exception {margin-top:.7rem}
+  .exception > .icon:last-child {margin-inline:.15rem}
+  .exception > .icon:first-child,.import-pane > .icon {width:2.35rem;height:2.35rem;padding:.55rem}
+  .exception > span,.import-pane h2,.panel-heading h2 {font-size:1.1rem}
+  .import-pane {grid-template-columns:auto minmax(0,1fr);align-items:start}
+  .import-pane .actions {grid-column:2;gap:.7rem}
+  .privacy-note {margin-inline:.3rem}
 }
-
+@media screen and (max-width:22rem) {
+  .head-inner {padding-inline:.65rem}
+  .identity {font-size:1.08rem}
+  .nav a {font-size:.71rem}
+  .import-pane .actions {grid-column:1/-1;justify-content:center}
+}
 @media screen and (prefers-reduced-motion:no-preference) {
-  .nav a, .settings > summary, .exception { transition: background-color .14s ease, color .14s ease; }
-  .settings > summary .icon, .exception > .icon:last-child { transition: transform .2s ease; }
-  .settings[open] .settings-body { animation: sheet-in .18s ease-out; }
-  .bill-art div { transition: transform .28s ease-out; }
-  .case-cover:has(.featured:is(:hover, :focus-visible)) .bill-art div { transform: translate(-2%,-3%) rotate(-11deg); }
-  .case-cover:has(.featured:is(:hover, :focus-visible)) .bill-art div + div { transform: translate(2%,2%) rotate(11deg); }
-  .exception:is(:hover, :focus-visible) > .icon:last-child { transform: translateX(.25rem); }
+  .settings[open] .settings-body {animation:sheet-in .18s ease-out}
+  .bill-art {transition:transform .25s ease-out}
+  .case-cover:has(.featured:is(:hover,:focus-visible)) .bill-art {transform:translateY(-2%) rotate(-2deg)}
+  .settings > summary .icon,.exception > .icon:last-child,.bill-actions .icon {transition:transform .18s ease}
+  .exception:is(:hover,:focus-visible) > .icon:last-child,.featured:is(:hover,:focus-visible) .icon {transform:translateX(.25rem)}
 }
