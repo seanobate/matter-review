@@ -10,10 +10,12 @@ let browserWorker;
 const modes = {
   'browser-ai': {engine:'browser-ai-v1', name:'Browser AI · MiniLM', caption:'AI runs in this browser. First use downloads about 36\u00a0MB.'},
   'rules': {engine:'pattern-based', name:'Rules', caption:'Rules match standard field labels in the document.'},
-  'ai': {engine:'on-device', name:'On-device AI · Apple', caption:'Apple Intelligence runs locally on this Mac.'}
+  // A fresh analysis must not reopen an older Mac review with an omitted ID.
+  'ai': {engine:'on-device-v2', name:'On-device AI · Apple', caption:'Apple Intelligence runs locally on this Mac.'}
 };
 
 function engineName(review) {
+  if (review.engine === 'on-device') return 'On-device AI · Apple (earlier version)';
   if (!review.engine) return modes.rules.name;
   return Object.values(modes).find(mode => mode.engine === review.engine)?.name || 'Earlier extraction';
 }
@@ -175,6 +177,9 @@ function renderField(review, fact, index, kind) {
     renderReader(review);
   });
   const body = node('div', '', 'field-body');
+  if (review.engine === modes.ai.engine && fact.label === 'Matter ID') {
+    body.append(node('p', 'The app read this ID directly from the labeled source line.', 'muted'));
+  }
   const input = node('input', '', 'field-value');
   input.value = fact.value;
   input.id = `value-${index}`;
@@ -282,6 +287,9 @@ function render() {
       const quotedIds = review.text.match(/\bPI-\d{4}\b/g) || [];
       const match = [...new Set([...ids, ...quotedIds])].join(', ') || 'none found';
       const warning = node('div', `Matter match needs review. ID in source: ${match}. Selected matter: ${review.matter}.`, 'alert');
+      if (review.engine === modes.ai.engine && !ids.length) {
+        warning.append(node('p', 'No single labeled matter ID could be verified. Check the source before confirming.'));
+      }
       warning.append(button('Confirm selected matter', () => {
         if (!reviewerPresent()) return;
         if ($('document').value !== review.text) { message('Analyze the edited document before confirming.'); return; }
