@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="A nine-slide walkthrough of a fictional bill review, from the original source to a human decision. CEN 4010 final project.">
+  <title>Matter Review · Final presentation</title>
+  <link rel="icon" href="../assets/matter-icon.svg">
+  <link rel="stylesheet" href="viewer.css">
+  <script type="module" src="viewer.mjs"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1><img src="../assets/matter-icon.svg" width="28" height="31" alt="">Matter Review</h1>
+      <div class="actions">
+        <a id="pdf" href="./Matter-Review.pdf" download><span>Download </span>PDF <b aria-hidden="true">↓</b></a>
+        <a href="../" target="_blank" rel="noopener">Open demo <b aria-hidden="true">↗</b></a>
+      </div>
+    </header>
+    <noscript>Enable JavaScript for slide navigation, or <a href="Matter-Review.pdf">open all nine slides as a PDF</a>.</noscript>
+    <div id="stage">
+      <img id="slide" src="1.webp" width="2560" height="1440" alt="Matter Review by Sean Orgaz" draggable="false" aria-describedby="words">
+      <div id="links"></div>
+    </div>
+    <nav aria-label="Slide controls" hidden>
+      <button id="read" aria-expanded="false" aria-controls="transcript">Slide text</button>
+      <div class="step">
+        <button id="prev" aria-label="Previous slide" title="Previous slide (Left arrow)"><span aria-hidden="true">←</span></button>
+        <span id="count">1 / 9</span>
+        <button id="next" aria-label="Next slide" title="Next slide (Right arrow)"><span aria-hidden="true">→</span></button>
+      </div>
+      <button id="fullscreen">Full screen<span aria-hidden="true"> ⛶</span></button>
+    </nav>
+    <p class="sr-only" id="status" role="status"></p>
+    <section id="transcript" hidden aria-labelledby="title">
+      <h2 id="title"></h2>
+      <div id="words"></div>
+      <div id="sources"></div>
+    </section>
+  </main>
+</body>
+</html>
