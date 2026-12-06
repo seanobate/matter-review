@@ -10,6 +10,7 @@ Manual checklists preserve human control but duplicate work. A general-purpose c
 
 | Observation | Decision and effect |
 | --- | --- |
+| The Mac model omitted the matter ID on an incomplete bill. | Read the ID from the source in the local adapter. Use a new Mac analysis version so the same bill can be analyzed again without overwriting past decisions. |
 | A review restored after a reload could become detached from the saved review list. | Resolve the active review to the stored document ID. Decisions made after reload update the same record. |
 | Matching a field name across all documents produced unnecessary warnings. | Compare treatment data with the same provider and document category within a matter. Label differences as possible discrepancies. |
 | A missing field could consume the next line when a regular expression accepted any whitespace. | Restrict field separators to horizontal whitespace and flag missing expected fields. |
@@ -17,6 +18,8 @@ Manual checklists preserve human control but duplicate work. A general-purpose c
 | A cloud API required available credit. The project must have zero API cost. | Run guided extraction through Apple Foundation Models on a compatible Mac. Provide browser-based MiniLM inference for visitors and keep an explicit Rules option. |
 
 ## Material AI assistance
+
+Codex helped implement and test the Mac ID check in [the local adapter](../server/ai-extraction.mjs). A stronger prompt would still leave matching dependent on model output. The adapter instead reads one colon-labeled Case or Matter line, optionally qualified by ID, Number, No., No or #. The value must be uppercase PI- followed by four digits, and there must be only one PI number in the text. The adapter discards generated matter IDs and passes the source line through the same quote and position checks as every other candidate. Neither the selected matter nor the filename supplies an ID. Valid IDs for other matters are displayed as written and block approval pending confirmation. A bare, repeated or unrecognized ID can require an extra manual check even when it belongs to the right matter.
 
 Codex helped turn the requirements into implementation slices, draft and revise the client and local API, propose representative fixtures and tests, diagnose persistence and extraction defects, and organize the project artifacts. The runtime AI path is separate. Its output is verified against the document and presented as a suggestion.
 

@@ -14,7 +14,7 @@ The checks use fictional documents. The browser run used Node.js and Apple Found
 | NFR06–08 usability and fallback | Run Rules mode and exercise the two fictional bills in on-device AI mode. Reload the completed follow-up. | The source quote highlighted correctly. Model results remained pending until a reviewer acted. The completed follow-up persisted. A formal latency study remains open. |
 | NFR09–10 backup and audit | Test a valid older backup, duplicate IDs, and invalid source or task references. Inspect the human review history. | A compatible backup passed validation. Invalid backups were rejected. History records who, when, and the action. |
 
-Run all 13 automated checks with `node --test tests/*.test.mjs`. The [README](../README.md) gives the browser workflow and commands for repeating it.
+Run all 16 automated checks with `node --test tests/*.test.mjs`. The [README](../README.md) gives the browser workflow and commands for repeating it.
 
 [On-device browser evidence](evidence/matter-review-on-device-demo.jpg) shows the second fictional bill, an escalated discrepancy, and a completed follow-up after reload.
 
@@ -41,3 +41,19 @@ The revised layout passed keyboard checks at 1280 × 720, 390 × 844 and 320 × 
 Codex assisted with download progress, review animations and slideshow transitions. The MiniLM regression test now checks the reported model byte count and confirms that later reviews reuse the loaded model. The bar measures the model file only. Setup and field matching have no measured percentage.
 
 In Chrome, delaying the workspace script and model request exposed both loading screens. Canceling preserved the text for Rules. Checks at desktop and phone widths covered movement in the file illustration and source highlights, and verified that reduced motion disabled animation. In the slideshow, rapid navigation during a slow download displayed the most recently requested slide. A failed image offered the text, PDF and retry action.
+
+## Mac matter ID regression
+
+In an earlier Apple run the ID was absent from the suggestions even though [the incomplete bill](../samples/fictional-missing-fields.txt) contained `Matter: PI-1042`. Three new [regression tests](../tests/ai-extraction.test.mjs) supply controlled model responses for omitted, invented, mislabeled, repeated and conflicting IDs. All three initially failed, then passed with the local source check.
+
+Live checks used Apple Foundation Models through the local app on December 6, 2026. Each bill started in an isolated Chrome session or a new review.
+
+| Input | Observed behavior |
+| --- | --- |
+| Incomplete bill, three independent runs | PI-1042, Jordan Ellis and $85.00 were pending. The ID pointed to its original line. Provider and treatment date were still flagged as missing. |
+| Built-in therapy and follow-up bills | The same matter ID appeared with dates October 12 and 19. The reviewer could compare the two sources after approving the first date. |
+| PI-1086 in the bill with PI-1042 selected | The app displayed the source ID and blocked approval until the reviewer confirmed the matter. |
+| Missing, repeated or conflicting IDs | No matter ID was proposed. Approval required confirmation. |
+| Simulated earlier Mac review | Reanalysis created a separate review with the recovered ID. The earlier history and decisions were retained. |
+
+One conflict test exposed a second error. Apple labeled an additional reference, PI-1086, as a claim number. The adapter now reserves standalone PI numbers for matter IDs and drops proposals with that value under other labels. This restriction can also omit a real claim number in the same format. These checks cover fictional fixtures only.

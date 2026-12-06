@@ -48,6 +48,10 @@ node server/server.mjs
 
 Choose **On-device AI · Apple** before selecting **Open therapy bill**. Confirm the text is fictional and select **Analyze document**. On-device AI accepts up to 4,000 characters per document. [Apple Foundation Models documentation](https://developer.apple.com/documentation/FoundationModels/generating-content-and-performing-tasks-with-foundation-models)
 
+The Mac app reads the matter ID directly from a single labeled line such as `Matter: PI-1042` or `Case ID: PI-1042`. Apple suggests the other details. A missing, repeated, conflicting or mismatched ID requires manual matter confirmation before approval. A matching ID is still a pending suggestion.
+
+To retry a review saved with the earlier Mac version, restart the updated local server, reload the page, open the saved bill and analyze it in Apple mode. This creates a separate review and keeps the old decisions and history intact.
+
 ## Demo walkthrough
 
 Start in a fresh browser profile with **Browser AI · MiniLM** selected. Use only fictional data.
