@@ -54,7 +54,7 @@ export const slides = [
       "Staff select a matter, load fictional text and choose how to extract the fields.",
       "Browser AI (visitor’s browser). MiniLM matches the heading by meaning. The parser copies the value.",
       "Rules (visitor’s browser). The parser recognizes a fixed set of labels and copies the value.",
-      "Apple AI (compatible Mac). A generative model proposes a value and a supporting quote.",
+      "Apple AI (compatible Mac). A rule reads the matter ID. The model suggests other fields and quotes.",
       "AI suggestions need a unique quote containing the value. Staff review each field. The browser saves their decisions and can print the record or export a backup."
     ],
     "links": [
@@ -102,7 +102,7 @@ export const slides = [
   {
     "title": "What the prototype passed",
     "body": [
-      "13 of 13 automated tests passed. One test ran the bundled MiniLM model on unfamiliar bill headings and checked the exact source of every suggestion.",
+      "16 of 16 automated tests passed. One test ran MiniLM on unfamiliar bill headings and verified each source. Three tested the Mac app’s ID rule.",
       "Each bill returned five pending fields. The app linked the two dates and kept the completed task after a reload.",
       "When a bill omitted the provider and treatment date, the app flagged both fields.",
       "When the model download failed, choosing Rules let the reviewer continue with the original text."

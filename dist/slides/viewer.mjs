@@ -1,5 +1,8 @@
-import {slides} from './slides.mjs';
+import {slides} from './slides.mjs?v=390c8dddc9';
 
+// Keep cached artwork and the transcript on the same presentation revision.
+const revision = new URL(import.meta.url).search;
+const artwork = n => n + '.webp' + revision;
 const byId = id => document.getElementById(id);
 const stage = byId('stage');
 const read = byId('read');
@@ -102,7 +105,7 @@ async function show() {
   image.draggable = false;
   image.alt = title;
   image.setAttribute('aria-describedby','words');
-  image.src = current + '.webp';
+  image.src = artwork(current);
   try {
     await image.decode();
   } catch {
@@ -127,7 +130,7 @@ async function show() {
   turn(current, image);
   status.textContent = label;
   if (slides[neighbor-1] && !navigator.connection?.saveData) {
-    new Image().src = neighbor + '.webp';
+    new Image().src = artwork(neighbor);
   }
 }
 
