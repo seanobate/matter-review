@@ -44,3 +44,16 @@ export function validateBackup(data) {
   }
   return data.reviews;
 }
+
+// Display only. Never use date distance to decide whether two bills describe one visit.
+// Round-trip each UTC date to reject values that a parser might normalize (e.g. Feb 30).
+export function dateGap(first, second) {
+  const days = [];
+  for (const value of [first, second]) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+    const ms = Date.parse(value + 'T00:00:00Z');
+    if (!Number.isFinite(ms) || new Date(ms).toISOString().slice(0, 10) !== value) return null;
+    days.push(ms / 86400000);
+  }
+  return Math.abs(days[0] - days[1]);
+}

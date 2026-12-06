@@ -1,6 +1,6 @@
 import {extract} from './extract.mjs?v=2';
 import {maxModelText} from './model-validation.mjs';
-import {normalizeDocument,missingFields,findConflicts,validateBackup,matterNames,isApproved} from './review-model.mjs';
+import {dateGap,normalizeDocument,missingFields,findConflicts,validateBackup,matterNames,isApproved} from './review-model.mjs?v=6f7993371f';
 const $ = id => document.getElementById(id);
 const key = 'cen4010-matter-review-v1';
 const practice = new URLSearchParams(location.search).has('practice');
@@ -39,7 +39,91 @@ let selectedFact;
 let jumpedToSource = false;
 let returnToReview = null;
 
-function message(text) { $('message').textContent=text; }
+// Decisions are saved in the review. This temporary notification is never
+// the only place to find a status or a validation error.
+const feedback = $('feedback');
+let feedbackTimer, feedbackFocus;
+function dismissFeedback() {
+  if (feedback.hidden) return;
+  clearTimeout(feedbackTimer);
+  if (feedback.contains(document.activeElement)) {
+    (feedbackFocus?.isConnected ? feedbackFocus : $('workspace-main')).focus({preventScroll:true});
+  }
+  feedback.hidden = true;
+  $('shell').classList.remove('feedback-caption');
+  $('feedback-live').textContent = '';
+}
+function timeFeedback() {
+  clearTimeout(feedbackTimer);
+  if (!feedback.hidden && !document.hidden && !feedback.matches(':hover,:focus-within')) {
+    feedbackTimer = setTimeout(dismissFeedback, 6000);
+  }
+}
+// Dock at a viewport edge without moving the page or covering a control,
+// warning or source. If there is no room, retain the inline and spoken status.
+function placeFeedback() {
+  if (feedback.hidden) return;
+  const width = document.documentElement.clientWidth;
+  const height = window.innerHeight;
+  const w = feedback.offsetWidth, h = feedback.offsetHeight, gap = 10;
+  const boxes = Array.from($('shell').querySelectorAll(
+    'a, button, input, select, textarea, label, summary, h1, .panel-heading, .date-comparison,' +
+    '.alert, #message, #analysis-status, .paper, .mobile-excerpt, .queue-heading, .queue-error, .queue-help'
+  )).filter(el => !feedback.contains(el) && el.checkVisibility?.() !== false).map(el => el.getBoundingClientRect())
+    .filter(r => r.width && r.height && r.bottom > 0 && r.top < height);
+  const bottom = height - h - gap;
+  const edge = y => Math.min(bottom - y, y - gap);
+  const rows = [bottom, gap, ...boxes.flatMap(r => [r.top - h - 2, r.bottom + 2])]
+    .sort((a, b) => edge(a) - edge(b));
+  for (const y of rows) {
+    if (y < gap || y + h > height - gap) continue;
+    for (const x of [gap, width - w - gap]) {
+      const overlaps = r => x < r.right && x + w > r.left && y < r.bottom && y + h > r.top;
+      if (boxes.some(overlaps)) continue;
+      // Borrow the caption space on a tight screen without shifting anything.
+      const caption = document.querySelector('.view:not([hidden]) .page-header p');
+      $('shell').classList.toggle('feedback-caption', !!caption && overlaps(caption.getBoundingClientRect()));
+      feedback.style.left = x + 'px';
+      feedback.style.top = y + 'px';
+      feedback.style.visibility = 'visible';
+      return;
+    }
+  }
+  feedback.style.visibility = 'hidden';
+  $('shell').classList.remove('feedback-caption');
+}
+function notify(text, tone) {
+  const icons = {approved:'check2', followup:'flag', blocked:'shield-exclamation', rejected:'x-lg'};
+  $('feedback-icon').replaceChildren(recordIcon(icons[tone]));
+  $('feedback-text').textContent = text;
+  // A blocked action is already announced by the persistent inline error.
+  $('feedback-live').textContent = tone === 'blocked' ? '' : text;
+  feedback.dataset.tone = tone;
+  feedback.hidden = false;
+  placeFeedback();
+  timeFeedback();
+}
+$('feedback-dismiss').append(recordIcon('x-lg'));
+$('feedback-dismiss').onclick = dismissFeedback;
+feedback.onfocusin = event => { feedbackFocus = event.relatedTarget; clearTimeout(feedbackTimer); };
+feedback.onfocusout = () => requestAnimationFrame(timeFeedback);
+feedback.onpointerenter = () => clearTimeout(feedbackTimer);
+feedback.onpointerleave = timeFeedback;
+document.addEventListener('visibilitychange', timeFeedback);
+document.addEventListener('click', event => {
+  if (!feedback.contains(event.target)) dismissFeedback();
+}, true);
+document.addEventListener('keydown', event => { if (event.key === 'Escape') dismissFeedback(); });
+window.addEventListener('hashchange', dismissFeedback);
+window.addEventListener('resize', placeFeedback);
+window.addEventListener('scroll', placeFeedback);
+document.addEventListener('animationend', placeFeedback);
+
+function message(text) {
+  $('message').textContent = text;
+  if (text) dismissFeedback();
+  else if (!feedback.hidden) requestAnimationFrame(placeFeedback);
+}
 function save() {
   try { reviewStore().setItem(key,JSON.stringify(state)); storageAvailable=true; }
   catch { storageAvailable=false; message('Browser storage is unavailable or full. Export your review to keep your work.'); }
@@ -90,6 +174,7 @@ function decide(review, fact, status, input) {
     notice.textContent = fact.label + ' was not approved · Check the case ID';
     notice.tabIndex = -1;
     notice.focus();
+    notify('Approval blocked', 'blocked');
     return;
   }
   if (status === 'Approved' && !input.value.trim()) {
@@ -113,7 +198,7 @@ function decide(review, fact, status, input) {
   const row = [...$('facts').children].find(item => item.dataset.factId === fact.id);
   row?.querySelector('.badge')?.classList.add('just-decided');
   row?.querySelector(`[data-decision="${status}"]`)?.focus({preventScroll:true});
-  if (storageAvailable) message(`${fact.label} ${fact.status.toLowerCase()}.`);
+  if (storageAvailable) message('');
   row?.querySelector('.review-next')?.scrollIntoView({block:'nearest'});
   return true;
 }
@@ -189,16 +274,53 @@ function renderReader(review) {
   }
 }
 
+// Show both values at once. The gap follows the editable value and never changes a decision.
+function dateComparison(input, label, other) {
+  const panel = node('div', '', 'date-comparison');
+  const earlier = state.reviews.find(r => r.id === other.documentId);
+  const approved = button('', () => showSource(earlier, other), 'earlier-source approved-date');
+  approved.title = other.source;
+  const caption = node('span', 'Earlier source');
+  caption.append(recordIcon('arrow-right'));
+  approved.append(node('span', 'Approved earlier'), node('b', other.value), caption);
+  const suggested = node('div', '', 'current-date');
+  const edit = node('label', 'Edit date');
+  edit.htmlFor = input.id;
+  edit.prepend(recordIcon('pencil-square'));
+  label.textContent = 'This review';
+  suggested.append(label, input, edit);
+
+  const gap = node('strong', '');
+  const notice = node('div', '', 'date-note');
+  const hint = node('span', 'These could be separate visits.');
+  notice.append(recordIcon('calendar3'), gap, hint);
+  function updateGap() {
+    const value = input.value.trim();
+    const count = dateGap(value, other.value);
+    const different = value && value !== other.value;
+    gap.textContent = !value ? 'Enter a date' : !different ? 'Same value'
+      : count === null ? 'Compare dates' : count === 1 ? '1 day apart' : count + ' days apart';
+    hint.textContent = different ? 'These could be separate visits.' : 'Check against the original text.';
+  }
+  input.addEventListener('input', updateGap);
+  updateGap();
+  panel.append(approved, suggested, notice);
+  return panel;
+}
+
 function renderField(review, fact, index, kind) {
   const item = node('details', '', 'fact field-row list-group-item');
   item.name = 'review-fields';
   item.dataset.factId = fact.id;
+  item.dataset.label = fact.label;
   item.open = selectedFact === fact.id;
   const summary = node('summary', '', 'field-summary');
   const summaryText = node('span', '', 'field-summary-text');
   summaryText.append(node('span', fact.label, 'field-name'), node('span', fact.value, 'field-summary-value'));
   const badge = node('span', fact.status === 'Escalated' ? 'Flagged' : fact.status, 'badge');
   badge.dataset.status = fact.status;
+  if (isApproved(fact)) badge.prepend(recordIcon('check2'));
+  else if (fact.status === 'Escalated') badge.prepend(recordIcon('flag'));
   const prior = findConflicts(review, fact, state.reviews);
   if (prior.length) summaryText.append(node('span', 'Different from approved value', 'field-warning'));
   const chevron = node('span', '', 'field-chevron');
@@ -226,8 +348,12 @@ function renderField(review, fact, index, kind) {
   label.htmlFor = input.id;
   const excerpt = node('blockquote', fact.source, 'mobile-excerpt');
   excerpt.prepend(node('span', 'Original text'));
-  body.append(excerpt, label, input);
-  if (prior.length) {
+  body.append(excerpt);
+  const pair = fact.label === 'Treatment date' && prior.length === 1;
+  if (pair) body.append(dateComparison(input, label, prior[0]));
+  else body.append(label, input);
+
+  if (prior.length && !pair) {
     const flag = node('div', '', 'alert comparison');
     flag.append(node('strong', fact.label === 'Treatment date' ? 'The dates differ' : 'The values differ'));
     if (fact.label === 'Treatment date') flag.append(node('p','These could be separate visits. Flag the date if you’re unsure.'));
@@ -268,6 +394,11 @@ function renderField(review, fact, index, kind) {
         window.scrollTo(0, 0);
         if (target && target.getBoundingClientRect().top > 320) target.scrollIntoView({block:'start'});
       }
+      if (storageAvailable) {
+        const label = compare && status === 'Approved' ? 'Therapy bill date' : fact.label;
+        if (status === 'Escalated') notify(`${label} flagged`, 'followup');
+        else notify(`${label} ${fact.status.toLowerCase()}`, status === 'Approved' ? 'approved' : 'rejected');
+      }
     }, 'btn' + (status === preferred ? ' primary' : ''));
     action.prepend(recordIcon(icon));
     action.dataset.decision = status;
@@ -301,6 +432,30 @@ function renderSelection() {
     row.classList.toggle('is-selected', selected);
     row.querySelector('.field-tools .source').setAttribute('aria-pressed', String(selected));
   }
+}
+
+// Cancel and Escape leave the approval block in place. An override never decides a field.
+function requestCaseConfirmation(review, sourceIds) {
+  if (!reviewerPresent()) return;
+  if ($('document').value !== review.text) {
+    message('Analyze the edited document before confirming.');
+    return;
+  }
+  const dialog = $('case-check');
+  $('case-check-summary').textContent = `Selected case: ${review.matter} · ${matterNames[review.matter]}\nOn document: ${sourceIds}`;
+  $('case-check-confirm').textContent = 'Confirm ' + review.matter;
+  dialog.returnValue = 'cancel';
+  dialog.onclose = () => {
+    if (dialog.returnValue !== 'confirm' || current() !== review || $('review').hidden
+      || $('matter').value !== review.matter || $('document').value !== review.text || !reviewerPresent()) return;
+    review.matterConfirmed = true;
+    log(review, 'Matter confirmed', review.matter);
+    save();
+    render();
+    if (storageAvailable) message('Case confirmed. Field decisions are unchanged.');
+    ($('facts').querySelector('[open] summary') || $('source-reader')).focus();
+  };
+  dialog.showModal();
 }
 
 function render() {
@@ -367,21 +522,21 @@ function render() {
       const quotedIds = review.text.match(/\bPI-\d{4}\b/g) || [];
       const match = [...new Set([...ids, ...quotedIds])].join(', ') || 'none found';
       const warning = node('div', '', 'alert case-warning');
-      warning.append(node('strong', 'Approval blocked · Check the case ID'),
-        node('p', `Document: ${match} · Selected case: ${review.matter}`),
+      const identifiers = node('div', '', 'case-ids');
+      for (const [name, value] of [['On document', match], ['Selected case', review.matter]]) {
+        const id = node('div', name);
+        id.append(node('b', value));
+        identifiers.append(id);
+      }
+      warning.append(recordIcon('shield-exclamation'), node('strong', 'Approval blocked · Check the case ID'),
+        identifiers,
         node('p', 'Only confirm if you know this document belongs to the selected case.'));
       if (review.engine === modes.ai.engine && !ids.length) {
         warning.append(node('p', 'No single labeled matter ID could be verified. Check the source before confirming.'));
       }
-      warning.append(button('Confirm selected case', () => {
-        if (!reviewerPresent()) return;
-        if ($('document').value !== review.text) { message('Analyze the edited document before confirming.'); return; }
-        review.matterConfirmed = true;
-        log(review, 'Matter confirmed', review.matter);
-        save();
-        render();
-        if (storageAvailable) message('Matter confirmed.');
-      }));
+      const confirmCase = button('Confirm selected case', () => requestCaseConfirmation(review, match));
+      confirmCase.setAttribute('aria-haspopup', 'dialog');
+      warning.append(confirmCase);
       $('warnings').append(warning);
     }
     if (reviews.some(document => document.id !== review.id && document.text === review.text)) {
@@ -726,7 +881,10 @@ function renderTasks(reviews) {
       save();
       render();
       $(`${task.id}-${complete ? 'record' : 'save'}`)?.focus();
-      if (storageAvailable) message(complete ? 'Follow-up completed.' : 'Follow-up saved.');
+      if (storageAvailable) {
+        message('');
+        notify(complete ? 'Follow-up completed' : 'Follow-up saved', complete ? 'approved' : 'followup');
+      }
     };
     const actions = node('div', '', 'queue-actions actions');
     const store = button('Save follow-up', () => update(false));
