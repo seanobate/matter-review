@@ -3,10 +3,21 @@ import {maxModelText} from './model-validation.mjs';
 import {normalizeDocument,missingFields,findConflicts,validateBackup,matterNames,isApproved} from './review-model.mjs';
 const $ = id => document.getElementById(id);
 const key = 'cen4010-matter-review-v1';
+const practice = new URLSearchParams(location.search).has('practice');
+// A replay has its own tab session, including backup restore and removal.
+function reviewStore() { return practice ? sessionStorage : localStorage; }
+$('practice-note').hidden = !practice;
 let state = {reviews:[], current:null};
 let storageAvailable = true;
 let analyzing = false;
 let browserWorker;
+const mismatchText = `FICTIONAL MEDICAL BILL
+Matter: PI-9999
+Patient: Jordan Ellis
+Provider:
+Amount: $85.00
+Treatment date:
+All names and details are fictional. Empty fields require manual review.`;
 const modes = {
   'browser-ai': {engine:'browser-ai-v1', name:'Browser AI · MiniLM', caption:'AI runs in this browser. First use downloads about 36\u00a0MB.'},
   'rules': {engine:'pattern-based', name:'Rules', caption:'Rules match standard field labels in the document.'},
@@ -20,8 +31,8 @@ function engineName(review) {
   return Object.values(modes).find(mode => mode.engine === review.engine)?.name || 'Earlier extraction';
 }
 
-try { const saved=JSON.parse(localStorage.getItem(key)); if(saved) { validateBackup(saved); state=saved; } } catch { storageAvailable=false; }
-let workArea = current() ? 'editor' : 'home';
+try { const saved=JSON.parse(reviewStore().getItem(key)); if(saved) { validateBackup(saved); state=saved; } } catch { storageAvailable=false; }
+let workArea = current() && location.hash ? 'editor' : 'home';
 let editingSource = !current();
 // Undefined selects the first pending field. Null records an intentional collapse.
 let selectedFact;
@@ -30,14 +41,29 @@ let returnToReview = null;
 
 function message(text) { $('message').textContent=text; }
 function save() {
-  try { localStorage.setItem(key,JSON.stringify(state)); storageAvailable=true; }
+  try { reviewStore().setItem(key,JSON.stringify(state)); storageAvailable=true; }
   catch { storageAvailable=false; message('Browser storage is unavailable or full. Export your review to keep your work.'); }
 }
 function node(tag,text,className) { const el=document.createElement(tag); el.textContent=text; if(className) el.className=className; return el; }
 function button(text,action,className) { const el=node('button',text,className); el.type='button'; el.onclick=action; return el; }
-function table(headers,rows) {
-  if(!rows.length) return node('div','No entries yet.','muted');
-  const table=node('table',''); const head=node('tr',''); headers.forEach(h=>head.append(node('th',h))); const thead=node('thead',''); thead.append(head); table.append(thead); const body=node('tbody',''); rows.forEach(row=>{const tr=node('tr',''); row.forEach(value=>tr.append(node('td',String(value))));body.append(tr);});table.append(body);return table;
+function table(headers, rows) {
+  const grid = node('table', '');
+  const head = grid.createTHead().insertRow();
+  for (const title of headers) {
+    const heading = node('th', title);
+    heading.scope = 'col';
+    head.append(heading);
+  }
+  const body = grid.createTBody();
+  for (const row of rows) {
+    const entry = body.insertRow();
+    row.forEach((value, index) => {
+      const cell = entry.insertCell();
+      cell.dataset.label = headers[index];
+      cell.textContent = value;
+    });
+  }
+  return grid;
 }
 function current() {
   if (state.current) state.current = state.reviews.find(review => review.id === state.current.id) || null;
@@ -59,8 +85,11 @@ function decide(review, fact, status, input) {
     return;
   }
   if (status === 'Approved' && review.matterConfirmed === false) {
-    message('Confirm the selected matter before approving details.');
-    $('warnings').querySelector('button')?.focus();
+    message('Approval blocked. Check the case ID before confirming.');
+    const notice = $('warnings').querySelector('.case-warning strong');
+    notice.textContent = fact.label + ' was not approved · Check the case ID';
+    notice.tabIndex = -1;
+    notice.focus();
     return;
   }
   if (status === 'Approved' && !input.value.trim()) {
@@ -86,6 +115,7 @@ function decide(review, fact, status, input) {
   row?.querySelector(`[data-decision="${status}"]`)?.focus({preventScroll:true});
   if (storageAvailable) message(`${fact.label} ${fact.status.toLowerCase()}.`);
   row?.querySelector('.review-next')?.scrollIntoView({block:'nearest'});
+  return true;
 }
 
 function optionalText(id, value) {
@@ -100,8 +130,15 @@ function renderReader(review) {
   $('document').hidden = readMode;
   reader.hidden = !readMode;
   $('edit-source').hidden = !text;
+  const mode = modes[$('engine').value];
+  const canAnalyze = !readMode || !review || review.text !== text || engineName(review) !== mode.name;
+  $('mode-options').hidden = !canAnalyze;
+  $('analyze').parentElement.hidden = !canAnalyze;
+  $('review-editor').classList.toggle('intake-only', !review);
+  $('review-editor').classList.toggle('reading', readMode && !!review);
   $('edit-source').textContent = readMode ? 'Edit text' : 'Read source';
   if ($('back-to-review')) $('back-to-review').hidden = !returnToReview;
+  $('review-editor').classList.toggle('earlier', !!returnToReview);
   if ($('back-to-field')) {
     const field = review?.facts.find(fact => fact.id === selectedFact);
     $('back-to-field').hidden = !readMode || !jumpedToSource || !field;
@@ -153,17 +190,17 @@ function renderReader(review) {
 }
 
 function renderField(review, fact, index, kind) {
-  const item = node('details', '', 'fact field-row');
+  const item = node('details', '', 'fact field-row list-group-item');
   item.name = 'review-fields';
   item.dataset.factId = fact.id;
   item.open = selectedFact === fact.id;
   const summary = node('summary', '', 'field-summary');
   const summaryText = node('span', '', 'field-summary-text');
   summaryText.append(node('span', fact.label, 'field-name'), node('span', fact.value, 'field-summary-value'));
-  const badge = node('span', fact.status, 'badge');
+  const badge = node('span', fact.status === 'Escalated' ? 'Flagged' : fact.status, 'badge');
   badge.dataset.status = fact.status;
   const prior = findConflicts(review, fact, state.reviews);
-  if (prior.length) summaryText.append(node('span', 'Compare sources', 'field-warning'));
+  if (prior.length) summaryText.append(node('span', 'Different from approved value', 'field-warning'));
   const chevron = node('span', '', 'field-chevron');
   chevron.setAttribute('aria-hidden', 'true');
   summary.append(summaryText, badge, chevron);
@@ -174,6 +211,7 @@ function renderField(review, fact, index, kind) {
     if (selectedFact && $('document').value === review.text) editingSource = false;
     jumpedToSource = false;
     renderSelection();
+    renderMode();
     renderReader(review);
   });
   const body = node('div', '', 'field-body');
@@ -184,18 +222,18 @@ function renderField(review, fact, index, kind) {
   input.value = fact.value;
   input.id = `value-${index}`;
   input.setAttribute('aria-label', fact.label);
-  const label = node('label', 'Review value', 'field-edit-label');
+  const label = node('label', 'Edit before approving (optional)', 'field-edit-label');
   label.htmlFor = input.id;
-  if (kind && fact.label === 'Treatment date') {
-    const excerpt = node('blockquote', fact.source, 'mobile-excerpt');
-    excerpt.prepend(node('span', kind === 'therapy' ? 'From therapy bill' : 'From follow-up bill'));
-    body.append(excerpt);
-  }
-  body.append(label, input);
+  const excerpt = node('blockquote', fact.source, 'mobile-excerpt');
+  excerpt.prepend(node('span', 'Original text'));
+  body.append(excerpt, label, input);
   if (prior.length) {
-    const flag = node('div', 'Possible discrepancy. Check whether both documents describe the same event.', 'alert');
+    const flag = node('div', '', 'alert comparison');
+    flag.append(node('strong', fact.label === 'Treatment date' ? 'The dates differ' : 'The values differ'));
+    if (fact.label === 'Treatment date') flag.append(node('p','These could be separate visits. Flag the date if you’re unsure.'));
     for (const other of prior.slice(0, 5)) {
       const earlier = state.reviews.find(document => document.id === other.documentId);
+      flag.append(node('div', 'Previously approved: ' + other.value));
       const link = button(`Earlier source · ${other.source}`, () => showSource(earlier, other), 'source earlier-source');
       flag.append(link);
     }
@@ -207,25 +245,46 @@ function renderField(review, fact, index, kind) {
   source.setAttribute('aria-label', `View source for ${fact.label}`);
   source.setAttribute('aria-controls', 'source-reader');
   const actions = node('div', '', 'actions');
-  for (const [name, status] of [['Approve','Approved'], ['Reject','Rejected'], ['Escalate','Escalated']]) {
-    const action = button(name, () => decide(review, fact, status, input), status === 'Approved' ? 'primary' : '');
+  const compare = kind === 'therapy' && fact.label === 'Treatment date' && !isApproved(fact) && !returnToReview;
+  const needsCheck = prior.length && !isApproved(fact);
+  const choices = [
+    [compare ? 'Approve date & compare' : 'Approve', 'Approved', 'check2'],
+    ['Flag for follow-up', 'Escalated', 'flag'],
+    ['Reject', 'Rejected', 'x-lg']
+  ];
+  for (const [name, status, icon] of choices) {
+    if (status === 'Escalated' && fact.status === 'Escalated') continue;
+    const preferred = fact.status !== 'Pending Review' ? null : needsCheck ? 'Escalated' : 'Approved';
+    const action = button(name, () => {
+      if (!decide(review, fact, status, input)) return;
+      if (compare && status === 'Approved' && storageAvailable) sample(true);
+      if (status === 'Escalated') {
+        const task = review.tasks.find(t => t.factId === fact.id && t.status === 'Open');
+        showView('follow-up');
+        history.pushState(null, '', '#follow-up');
+        if (storageAvailable) message('');
+        const target = [...$('tasks').querySelectorAll('[data-task-id]')].find(t => t.dataset.taskId === task.id);
+        target?.focus({preventScroll:true});
+        window.scrollTo(0, 0);
+        if (target && target.getBoundingClientRect().top > 320) target.scrollIntoView({block:'start'});
+      }
+    }, 'btn' + (status === preferred ? ' primary' : ''));
+    action.prepend(recordIcon(icon));
     action.dataset.decision = status;
-    action.setAttribute('aria-label', `${name} ${fact.label}`);
+    action.setAttribute('aria-label', compare && status === 'Approved' ? name : `${name} ${fact.label}`);
     actions.append(action);
   }
   tools.append(source, actions);
   body.append(tools);
   const next = node('div', '', 'review-next');
   if (fact.status === 'Escalated') {
-    const queue = node('a', 'Open follow-up queue');
+    const queue = node('a', 'Open follow-ups');
     queue.href = '#follow-up';
     queue.prepend(recordIcon('flag'));
     next.append(queue);
   } else if (kind && fact.label === 'Treatment date' && !returnToReview) {
     if (kind === 'therapy' && isApproved(fact)) {
       next.append(button('Compare follow-up bill', () => sample(true), 'quiet'));
-    } else if (kind === 'therapy' && fact.status === 'Pending Review') {
-      next.append(node('p', 'Check the highlighted date. Only approved values go into the matter record.'));
     } else if (kind === 'follow-up' && !prior.length) {
       next.append(node('p', 'The comparison uses approved dates from other bills.'), button('Open therapy bill', () => sample(), 'quiet'));
     }
@@ -249,12 +308,12 @@ function render() {
   const matter = $('matter').value;
   const reviews = state.reviews.filter(document => document.matter === matter);
   const openTasks = reviews.flatMap(document => document.tasks || []).filter(task => task.status === 'Open');
-  const approved = reviews.flatMap(document => document.facts.filter(isApproved).map(fact => [fact.label, fact.value, fact.source, fact.reviewer]));
   const facts = review?.facts || [];
   const kind = sampleKind(review);
   const date = kind && facts.find(fact => fact.label === 'Treatment date');
+  const focusFact = date || (review?.text === mismatchText && facts.find(fact => fact.label === 'Amount'));
   if (selectedFact === undefined && facts.length) {
-    selectedFact = (date || facts.find(fact => fact.status === 'Pending Review') || facts[0]).id;
+    selectedFact = (focusFact || facts.find(fact => fact.status === 'Pending Review') || facts[0]).id;
   }
   const pending = facts.filter(fact => fact.status === 'Pending Review').length;
   const reviewed = facts.length - pending;
@@ -266,8 +325,8 @@ function render() {
   $('sample-matter-note').hidden = matter === 'PI-1042';
   optionalText('topbar-matter', matter);
   $('print-matter').textContent = matter + ' · ' + matterNames[matter];
-  optionalText('nav-saved-count', reviews.length);
-  optionalText('nav-tasks-count', openTasks.length);
+  optionalText('nav-saved-count', reviews.length || '');
+  optionalText('nav-tasks-count', openTasks.length || '');
   $('document-title').textContent = $('filename').value.trim() || (review ? 'Pasted document' : 'Untitled document');
   $('source-category').textContent = $('category').value;
   renderMode();
@@ -277,6 +336,27 @@ function render() {
   $('review-progress').value = reviewed;
   $('count').textContent = review ? `${pending} pending` : '';
   renderReader(review);
+  const toggle = $('extra-fields');
+  const expanded = toggle.dataset.review === review?.id && toggle.getAttribute('aria-expanded') === 'true';
+  toggle.hidden = !focusFact || facts.length < 2;
+  toggle.dataset.review = review?.id || '';
+  function showOthers(show) {
+    toggle.setAttribute('aria-expanded', String(show));
+    toggle.textContent = show ? 'Hide other details' : 'Show ' + (facts.length - 1) + ' other details';
+    $('facts').classList.toggle('focus-one', !show && !toggle.hidden);
+  }
+  showOthers(expanded || (!!selectedFact && selectedFact !== focusFact?.id));
+  toggle.onclick = () => {
+    const expand = toggle.getAttribute('aria-expanded') !== 'true';
+    showOthers(expand);
+    if (!expand) {
+      selectedFact = focusFact.id;
+      renderSelection();
+      renderReader(review);
+    } else {
+      $('facts').children[1]?.querySelector('summary')?.focus();
+    }
+  };
   $('facts').replaceChildren();
   $('warnings').replaceChildren();
   if (!review) {
@@ -286,11 +366,14 @@ function render() {
       const ids = facts.filter(fact => fact.label === 'Matter ID').map(fact => fact.original);
       const quotedIds = review.text.match(/\bPI-\d{4}\b/g) || [];
       const match = [...new Set([...ids, ...quotedIds])].join(', ') || 'none found';
-      const warning = node('div', `Matter match needs review. ID in source: ${match}. Selected matter: ${review.matter}.`, 'alert');
+      const warning = node('div', '', 'alert case-warning');
+      warning.append(node('strong', 'Approval blocked · Check the case ID'),
+        node('p', `Document: ${match} · Selected case: ${review.matter}`),
+        node('p', 'Only confirm if you know this document belongs to the selected case.'));
       if (review.engine === modes.ai.engine && !ids.length) {
         warning.append(node('p', 'No single labeled matter ID could be verified. Check the source before confirming.'));
       }
-      warning.append(button('Confirm selected matter', () => {
+      warning.append(button('Confirm selected case', () => {
         if (!reviewerPresent()) return;
         if ($('document').value !== review.text) { message('Analyze the edited document before confirming.'); return; }
         review.matterConfirmed = true;
@@ -305,22 +388,18 @@ function render() {
       $('warnings').append(node('div', 'Possible duplicate. An identical document exists in this matter.', 'alert'));
     }
     const missing = missingFields(review);
-    if (missing.length) $('warnings').append(node('div', `Missing expected fields: ${missing.join(', ')}. Review the original document manually.`, 'alert'));
+    if (missing.length) $('warnings').append(node('div', `Missing: ${missing.join(', ')}. Check the original text.`, 'alert'));
     if (!facts.length) $('facts').append(node('p', 'No supported fields found. Read the source manually or check labels such as Provider, Treatment date, and Amount.', 'empty'));
     const fields = document.createDocumentFragment();
     // Feature the date in the sample workflow without reordering the stored evidence.
-    const ordered = date ? [date, ...facts.filter(fact => fact !== date)] : facts;
+    const ordered = focusFact ? [focusFact, ...facts.filter(fact => fact !== focusFact)] : facts;
     ordered.forEach((fact, index) => fields.append(renderField(review, fact, index, kind)));
     $('facts').append(fields);
     renderSelection();
   }
   renderLibrary(reviews);
   renderTasks(reviews);
-  $('record').replaceChildren(approved.length
-    ? table(['Detail','Approved value','Source excerpt','Reviewer'], approved)
-    : recordEmptyState('journal-text', 'No approved details yet', 'Approve a value in document review to add it here with its source.'));
-  const history = reviews.flatMap(document => document.history).sort((a,b) => new Date(b.at) - new Date(a.at)).map(entry => [new Date(entry.at).toLocaleString(), entry.reviewer, entry.action, entry.detail]);
-  $('history').replaceChildren(table(['Time','Reviewer','Action','Detail'], history));
+  renderRecord(reviews);
 }
 
 const views = [...document.querySelectorAll('.view')];
@@ -332,7 +411,6 @@ function showView(viewName) {
     if (link.dataset.view === active.id) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  optionalText('breadcrumb-view', {review:'Document review', saved:'Saved documents', 'follow-up':'Follow-up queue', approved:'Approved record'}[active.id]);
 }
 
 window.addEventListener('hashchange', () => {
@@ -360,6 +438,7 @@ settings.addEventListener('keydown', event => {
 });
 
 function enterReview() {
+  if (!location.hash) history.replaceState(null, '', '#review');
   if ($('review').hidden) {
     showView('review');
     history.pushState(null, '', '#review');
@@ -384,12 +463,12 @@ function openReview(review, fieldId, previous = null) {
 
 function focusReview() {
   const sampleReview = $('review-editor').classList.contains('sample-review');
-  if (sampleReview) {
+  if (sampleReview || current()?.text === mismatchText) {
     const summary = $('facts').querySelector('.field-row[open] summary');
     summary?.focus({preventScroll:true});
     if (matchMedia('(max-width:45rem)').matches) {
       if (summary?.closest('.field-row') === $('facts').firstElementChild) {
-        $('suggestions-heading').closest('.panel').scrollIntoView({block:'start'});
+        $('review-title').scrollIntoView({block:'start'});
       } else summary?.scrollIntoView({block:'center'});
       return;
     }
@@ -417,17 +496,69 @@ function showSource(review, fact) {
   reader.querySelector('mark')?.scrollIntoView({block:'nearest', inline:'nearest'});
   message(`Source highlighted for ${fact.label}.`);
 }
+function reviewPrompt(icon, heading, description) {
+  const prompt = recordEmptyState(icon, heading, description);
+  const review = node('a', 'Review a document', 'review-start');
+  review.href = '#review';
+  prompt.append(review);
+  return prompt;
+}
+
+function renderRecord(reviews) {
+  const list = node('ul', '', 'approved-list');
+  for (const review of reviews) {
+    for (const fact of review.facts.filter(isApproved)) {
+      const row = node('li', '', 'approved-entry');
+      const value = node('div', '', 'approved-detail');
+      value.append(node('h2', fact.label), node('strong', fact.value));
+      const decision = fact.reviewer ? `${fact.status} by ${fact.reviewer}` : fact.status;
+      value.append(node('p', decision));
+      const source = node('div', '', 'approved-evidence');
+      const name = review.filename || 'Pasted document';
+      const link = button(name, () => {
+        openReview(review, fact.id);
+        showSource(review, fact);
+      }, 'approved-source');
+      link.setAttribute('aria-label', `View source for ${fact.label} in ${name}`);
+      link.prepend(recordIcon('file-earmark-text'));
+      source.append(link, node('q', fact.source));
+      row.append(value, source);
+      list.append(row);
+    }
+  }
+  $('record').replaceChildren(list.childElementCount ? list
+    : reviewPrompt('journal-text', 'No approved details yet', 'Check a value against its source, then select Approve.'));
+  $('record-mismatch').hidden = !list.childElementCount || $('matter').value !== 'PI-1042';
+  $('print').hidden = !reviews.length;
+  const history = reviews.flatMap(review => review.history.map(entry => ({review, entry})))
+    .sort((a, b) => new Date(b.entry.at) - new Date(a.entry.at))
+    .map(({review, entry}) => [
+      new Date(entry.at).toLocaleString(), review.filename || 'Pasted document',
+      entry.reviewer, entry.action, entry.detail
+    ]);
+  $('history').closest('details').hidden = !history.length;
+  $('history').replaceChildren(table(['Time','Document','Reviewer','Action','Detail'], history));
+}
+
 function renderLibrary(reviews) {
   const query = $('search').value.toLowerCase().trim();
+  const container = $('library');
+  $('document-search').hidden = !reviews.length;
+  if (!reviews.length) {
+    container.replaceChildren(reviewPrompt('folder2-open', 'No saved documents yet', 'Open a sample bill or review a fictional text file to save it here.'));
+    return;
+  }
   const filtered = reviews.filter(review =>
     [review.filename, review.category, review.text].join(' ').toLowerCase().includes(query)
   );
-  const container = $('library');
-  container.replaceChildren();
   if (!filtered.length) {
-    container.append(query
-      ? recordEmptyState('search', 'No matching documents', 'Try a different name, category, or phrase from the source text.')
-      : recordEmptyState('folder2-open', 'No saved documents yet', 'Analyze a sample bill or a text document to save its review in this matter.'));
+    const empty = recordEmptyState('search', 'No matching documents', 'Try a different name or phrase.');
+    empty.append(button('Clear search', () => {
+      $('search').value = '';
+      renderLibrary(reviews);
+      $('search').focus();
+    }, 'quiet'));
+    container.replaceChildren(empty);
     return;
   }
   const list = node('ul', '', 'document-list');
@@ -440,7 +571,7 @@ function renderLibrary(reviews) {
     const info = [review.category, engineName(review)];
     const received = new Date(review.createdAt);
     if (!Number.isNaN(received.getTime())) info.push(received.toLocaleDateString(undefined, {year:'numeric', month:'short', day:'numeric'}));
-    if (review.id === state.current?.id) info.push('Current review');
+    if (review.id === state.current?.id) heading.append(' ', node('span', 'Current review', 'current-label'));
     content.append(heading, node('p', info.join(' · ')));
     const status = node('span', pending ? `${pending} pending` : review.facts.length ? 'Reviewed' : 'No suggestions', 'document-status');
     if (pending) status.classList.add('is-pending');
@@ -450,7 +581,7 @@ function renderLibrary(reviews) {
     row.append(recordIcon('file-earmark-text'), content, status, open);
     list.append(row);
   }
-  container.append(list);
+  container.replaceChildren(list);
 }
 
 function recordIcon(name) {
@@ -460,7 +591,7 @@ function recordIcon(name) {
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('focusable', 'false');
   const use = document.createElementNS(namespace, 'use');
-  use.setAttribute('href', `assets/icons.svg#${name}`);
+  use.setAttribute('href', `assets/icons.svg?v=e36787104f#${name}`);
   svg.append(use);
   return svg;
 }
@@ -471,63 +602,146 @@ function recordEmptyState(icon, heading, description) {
   return section;
 }
 
+// Keep unfinished form edits through opening a source or saving a different
+// task. Only an explicit save or completion writes them to the review.
+const taskDrafts = new WeakMap();
+
+function taskFields(task) {
+  const form = node('div', '', 'queue-fields');
+  const draft = taskDrafts.get(task);
+  function field(name, caption, tag, hint) {
+    const group = node('div', '', `queue-${name}`);
+    const label = node('label', caption);
+    const control = node(tag, '');
+    control.id = `${task.id}-${name}`;
+    label.htmlFor = control.id;
+    const head = node('div', '', 'queue-label');
+    head.append(label);
+    if (hint) {
+      const help = node('span', hint);
+      help.id = `${control.id}-hint`;
+      control.setAttribute('aria-describedby', help.id);
+      head.append(help);
+    }
+    group.append(head, control);
+    form.append(group);
+    return control;
+  }
+  const owner = field('owner', 'Assigned to', 'select');
+  owner.className = 'form-select';
+  owner.add(new Option('Unassigned', ''));
+  const names = new Set(['Demo Reviewer', 'Alex Rivera', 'Taylor Chen']);
+  if (task.owner) names.add(task.owner);
+  for (const name of names) owner.add(new Option(name, name));
+  const custom = new Option('Enter a name…', 'custom');
+  owner.add(custom);
+  owner.value = draft?.owner ?? task.owner;
+  if (draft?.custom) custom.selected = true;
+  const name = field('custom', 'Assignee name', 'input');
+  name.maxLength = 1000;
+  name.placeholder = 'Fictional name';
+  name.value = draft?.name ?? '';
+  owner.parentElement.append(name.parentElement);
+  name.parentElement.hidden = !custom.selected;
+  const help = node('p', 'No one is notified.', 'queue-help');
+  help.id = `${owner.id}-help`;
+  owner.setAttribute('aria-describedby', help.id);
+  owner.parentElement.append(help);
+  owner.onchange = () => {
+    name.parentElement.hidden = !custom.selected;
+    if (custom.selected) name.focus();
+  };
+  const due = field('due', 'Due date', 'input', 'Optional');
+  due.type = 'date';
+  due.value = draft?.due ?? task.due;
+  const notes = field('notes', 'Follow-up notes', 'textarea', 'Required to complete');
+  notes.rows = 2;
+  notes.maxLength = 1000;
+  notes.placeholder = 'What did you check and what did you find?';
+  notes.value = draft?.notes ?? task.notes;
+  form.oninput = () => taskDrafts.set(task, {
+    owner:owner.value, custom:custom.selected, name:name.value, due:due.value, notes:notes.value
+  });
+  return {form, owner, name, custom, due, notes};
+}
+
 function renderTasks(reviews) {
   const container = $('tasks');
   container.replaceChildren();
   const tasks = reviews.flatMap(review => (review.tasks || []).map(task => ({review, task})));
   if (!tasks.length) {
-    container.append(recordEmptyState('flag', 'No follow-ups yet', 'Escalate a suggested detail during review when someone needs to investigate it.'));
+    container.append(recordEmptyState('flag', 'No follow-ups yet', 'Choose Flag for follow-up on any detail you want to check later.'));
     return;
   }
   tasks.sort((a, b) => Number(a.task.status === 'Completed') - Number(b.task.status === 'Completed'));
   for (const {review, task} of tasks) {
     const item = node('article', '', 'queue-item');
+    item.dataset.taskId = task.id;
+    item.tabIndex = -1;
+    const completed = task.status === 'Completed';
     const heading = node('header', '', 'queue-heading');
-    const title = node('div', '', 'queue-title');
-    title.append(node('h2', task.title), node('p', review.filename || review.category));
-    const status = node('span', task.status, 'document-status');
-    if (task.status === 'Open') status.classList.add('is-open');
-    heading.append(recordIcon('flag'), title, status);
-    const form = node('div', '', 'queue-fields');
-    const fields = {};
-    for (const [name, label, type] of [['owner','Assigned to','text'], ['due','Due date','date'], ['notes','Follow-up notes','textarea']]) {
-      const group = node('div', '', `queue-${name}`);
-      const caption = node('label', label);
-      const field = node(type === 'textarea' ? 'textarea' : 'input', '');
-      if (type === 'textarea') field.rows = 2;
-      else field.type = type;
-      field.id = `${task.id}-${name}`;
-      caption.htmlFor = field.id;
-      field.value = task[name];
-      field.maxLength = 1000;
-      fields[name] = field;
-      group.append(caption, field);
-      form.append(group);
+    const title = node('h2', task.title.replace(/^Review /, ''), 'queue-title');
+    title.id = `${task.id}-title`;
+    item.setAttribute('aria-labelledby', title.id);
+    const status = node('span', task.status, completed ? 'queue-state is-done' : 'queue-state');
+    status.prepend(recordIcon(completed ? 'check2' : 'flag'));
+    const source = button('Open source review', () => openReview(review, task.factId), 'queue-source');
+    source.append(recordIcon('chevron-right'));
+    const file = node('p', review.filename || review.category, 'queue-file');
+    file.prepend(recordIcon('file-earmark-text'));
+    heading.append(title, status, file, source);
+    const {form, owner, name, custom, due, notes} = taskFields(task);
+    const notice = node('p', completed ? 'Completing this task did not approve the field.'
+      : 'Completing this task won’t approve the field.', 'queue-help');
+    const error = node('p', '', 'queue-error');
+    error.id = `${task.id}-error`;
+    function invalid(control, explanation) {
+      error.textContent = explanation;
+      control.setAttribute('aria-invalid', 'true');
+      control.setAttribute('aria-errormessage', error.id);
+      message(explanation);
+      control.focus();
+      form.addEventListener('input', () => {
+        control.removeAttribute('aria-invalid');
+        control.removeAttribute('aria-errormessage');
+        error.textContent = '';
+        if (storageAvailable) message('');
+      }, {once:true});
     }
     const update = complete => {
       if (!reviewerPresent()) return;
-      if (complete && !fields.notes.value.trim()) {
-        message('Add a resolution note before completing this item.');
-        fields.notes.focus();
-        return;
+      if (custom.selected && !name.value.trim()) {
+        return invalid(name, 'Enter a fictional name or choose Unassigned.');
       }
-      for (const name of Object.keys(fields)) task[name] = fields[name].value.trim();
+      if ((complete || completed) && !notes.value.trim()) {
+        return invalid(notes, 'A completed follow-up needs a resolution note.');
+      }
+      task.owner = custom.selected ? name.value.trim() : owner.value;
+      task.due = due.value;
+      task.notes = notes.value.trim();
       if (complete) task.status = 'Completed';
       task.updatedAt = new Date().toISOString();
       log(review, complete ? 'Follow-up completed' : 'Follow-up updated', `${task.title} | Owner: ${task.owner || 'Unassigned'} | Due: ${task.due || 'Not set'} | ${task.notes}`);
+      taskDrafts.delete(task);
       save();
       render();
-      $(`${task.id}-save`)?.focus({preventScroll:true});
+      $(`${task.id}-${complete ? 'record' : 'save'}`)?.focus();
       if (storageAvailable) message(complete ? 'Follow-up completed.' : 'Follow-up saved.');
     };
     const actions = node('div', '', 'queue-actions actions');
-    const source = button('Open source review', () => openReview(review, task.factId), 'queue-source');
-    source.prepend(recordIcon('file-earmark-text'));
     const store = button('Save follow-up', () => update(false));
     store.id = `${task.id}-save`;
-    actions.append(source, store);
-    if (task.status === 'Open') actions.append(button('Mark completed', () => update(true), 'primary'));
-    item.append(heading, form, actions);
+    actions.append(store);
+    if (completed) {
+      const record = node('a', 'View approved record', 'queue-record');
+      record.href = '#approved';
+      record.id = `${task.id}-record`;
+      record.append(recordIcon('chevron-right'));
+      actions.append(record);
+    } else {
+      actions.append(button('Mark completed', () => update(true), 'primary'));
+    }
+    item.append(heading, form, notice, error, actions);
     container.append(item);
   }
 }
@@ -539,14 +753,16 @@ function restore() {
 }
 function renderMode() {
   const mode = modes[$('engine').value];
-  const review = current();
+  const review = workArea === 'home' ? null : current();
   if (workArea === 'home') {
     const ready = state.reviews.some(saved => sampleKind(saved) === 'therapy'
       && (saved.engine || 'pattern-based') === mode.engine
       && saved.facts.some(fact => fact.label === 'Treatment date' && isApproved(fact)));
     $('sample-guide').textContent = ready
-      ? 'The therapy bill has an approved treatment date. Open the follow-up bill to compare the two sources.'
-      : 'Start with the therapy bill. Compare its treatment date with the follow-up bill.';
+      ? 'You’ve approved the first date. Open the follow-up bill to compare the two.'
+      : 'Two bills came in for Jordan Ellis. Check the first date, then decide what to do with the second.';
+    $('replay').hidden = !state.reviews.length;
+    $('conflict').hidden = !ready;
     $('sample').classList.toggle('featured', !ready);
     $('conflict').classList.toggle('featured', ready);
   }
@@ -559,7 +775,29 @@ function renderMode() {
       ? 'Open a field to check its source or correct its value.'
       : 'Viewing saved results. Choose Analyze document to run ' + mode.name + '.';
   }
+  const kind = sampleKind(review);
+  let title = workArea === 'home' ? 'Review a bill' : 'Add a document';
+  if (review) {
+    title = kind === 'therapy' ? 'Check the first date' : kind === 'follow-up' ? 'Compare the dates' : 'Check the suggestions';
+    if (review.text === mismatchText) title = 'Check the case ID';
+    if (returnToReview) title = 'Earlier source';
+    if (engineName(review) === mode.name) {
+      if (kind === 'therapy') caption = 'Check the highlighted line. Approving the date leaves the other details pending.';
+      if (kind === 'follow-up') caption = 'Check the second bill against the date you approved.';
+      if (kind === 'therapy' && review.facts.some(f => f.label === 'Treatment date' && isApproved(f))) {
+        caption = 'This date is already approved. You can continue to the comparison.';
+      }
+      if (review.text === mismatchText) caption = review.matterConfirmed
+        ? 'You confirmed the case on this saved example. The source ID is still PI-9999.'
+        : 'Try approving $85.00. The wrong case ID should stop you. Leave the case unconfirmed.';
+    }
+    if (editingSource) caption = 'If you edit the text, analyze it again to review the changes.';
+    if (returnToReview) caption = 'This is the bill the earlier value came from.';
+  }
+  $('review-title').textContent = title;
   $('review-caption').textContent = caption;
+  $('header-new').hidden = workArea === 'home' || !review;
+  $('review').classList.toggle('is-home', workArea === 'home');
 }
 
 function resetFeedback() {
@@ -678,7 +916,9 @@ async function analyze() {
     && normalizeDocument(r.text) === normalizeDocument(text));
   if (existing) {
     openReview(existing);
-    message('Duplicate detected. Opened the saved ' + mode.name + ' review.');
+    message(sampleKind(existing) || existing.text === mismatchText
+      ? 'Your previous decisions are saved. Continue where you left off.'
+      : 'Duplicate detected. Opened the saved ' + mode.name + ' review.');
     return;
   }
   let result;
@@ -782,13 +1022,13 @@ function sampleKind(review) {
   return null;
 }
 
-function sample(conflict = false) {
+function sample(conflict = false, mismatch = false) {
   if (analyzing) return;
   prepareDocument('editor');
-  $('filename').value = conflict ? 'Fictional bill with discrepancy.txt' : 'Fictional therapy bill.txt';
-  $('origin').value = 'Harbor Physical Therapy';
+  $('filename').value = mismatch ? 'Incomplete bill.txt' : conflict ? 'Follow-up bill.txt' : 'Therapy bill.txt';
+  $('origin').value = mismatch ? 'Sample document' : 'Harbor Physical Therapy';
   $('matter').value = 'PI-1042';
-  $('document').value = billText(conflict, $('engine').value === 'browser-ai');
+  $('document').value = mismatch ? mismatchText : billText(conflict, $('engine').value === 'browser-ai');
   save();
   render();
   if ($('engine').value === 'ai') {
@@ -796,13 +1036,21 @@ function sample(conflict = false) {
     $('fictional').focus();
     return;
   }
-  // Both built-in samples are fictional by construction. Edits clear this flag.
+  // Built-in samples are fictional by construction. Edits clear this flag.
   $('fictional').checked = true;
   window.scrollTo(0, 0);
   analyze();
 }
 
 $('sample').onclick = () => sample();
+$('mismatch').onclick = () => sample(false, true);
+$('approved').addEventListener('click', event => {
+  if (event.target.closest('#record-mismatch')) sample(false, true);
+});
+document.querySelector('.identity').onclick = event => {
+  event.preventDefault();
+  $('more-samples').click();
+};
 $('conflict').onclick = () => sample(true);
 $('analyze').onclick = analyze;
 $('start-document').onclick = startDocument;
@@ -909,7 +1157,7 @@ $('backup').onchange=async event=>{
     const additions=incoming.filter(review=>!known.has(review.id));
     const next={...state,reviews:[...state.reviews,...additions]};
     // Persist before replacing the active state so a failed import leaves it intact.
-    localStorage.setItem(key,JSON.stringify(next));
+    reviewStore().setItem(key,JSON.stringify(next));
     state=next;restore();message(`Restored ${additions.length} documents. Existing document IDs were kept.`);
   } catch(error) {message(`Backup could not be restored. ${error.message}`);}
   event.target.value='';
@@ -917,7 +1165,7 @@ $('backup').onchange=async event=>{
 $('remove').onclick=()=>{
   if($('remove-confirm').value!=='REMOVE') {message('Type REMOVE to confirm clearing this browser workspace.');return;}
   try {
-    localStorage.removeItem(key);
+    reviewStore().removeItem(key);
     state = {reviews:[], current:null};
     prepareDocument('home');
     $('remove-confirm').value = '';
@@ -931,6 +1179,7 @@ $('engine').onchange = () => {
   resetFeedback();
   $('fictional').checked = false;
   renderMode();
+  renderReader(current());
 };
 $('use-rules').onclick = () => {
   $('engine').value = 'rules';
