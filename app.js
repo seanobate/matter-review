@@ -80,6 +80,7 @@ function decide(review, fact, status, input) {
   save();
   render();
   const row = [...$('facts').children].find(item => item.dataset.factId === fact.id);
+  row?.querySelector('.badge')?.classList.add('just-decided');
   row?.querySelector(`[data-decision="${status}"]`)?.focus({preventScroll:true});
   if (storageAvailable) message(`${fact.label} ${fact.status.toLowerCase()}.`);
   row?.querySelector('.review-next')?.scrollIntoView({block:'nearest'});
@@ -566,15 +567,41 @@ function busy(active) {
   $('analyze').disabled = active;
   $('header-new').disabled = active;
   $('review-editor').inert = active;
+  $('review-editor').setAttribute('aria-busy', String(active));
   $('analysis-status').classList.toggle('busy', active);
+  $('analysis-meter').removeAttribute('value');
+  $('analysis-detail').textContent = '';
+}
+
+function modelProgress({stage, received, total}) {
+  const label = {
+    start:'Starting Browser AI',
+    download:'Downloading MiniLM',
+    prepare:'Preparing MiniLM',
+    match:'Matching field labels'
+  }[stage];
+  // Announce each stage once. Keep byte updates out of the live region.
+  if ($('analysis-label').textContent !== label) $('analysis-label').textContent = label;
+  const meter = $('analysis-meter');
+  const detail = $('analysis-detail');
+  const mb = bytes => (bytes/1000000).toFixed(1);
+  if (received && total >= received) {
+    meter.max = total;
+    meter.value = received;
+    detail.textContent = `Model file · ${mb(received)} of ${mb(total)} MB`;
+  } else {
+    meter.removeAttribute('value');
+    detail.textContent = received ? `Model file · ${mb(received)} MB received` : 'Your document stays in this browser.';
+  }
 }
 
 async function runBrowserModel(text) {
   if (!window.Worker || !window.WebAssembly) throw new Error('This browser cannot run Browser AI.');
   const loading = !browserWorker;
-  browserWorker ||= new Worker(new URL('./browser-worker.mjs', import.meta.url), {type:'module'});
-  $('analysis-label').textContent = loading ? 'Loading Browser AI on this device…' : 'Matching field labels with MiniLM…';
+  browserWorker ||= new Worker(new URL('./browser-worker.mjs?v=7fa7ad364e', import.meta.url), {type:'module'});
+  modelProgress({stage:loading ? 'start' : 'match'});
   $('cancel-browser').hidden = false;
+  $('cancel-browser').focus({preventScroll:true});
   let timeout;
   try {
     return await new Promise((resolve, reject) => {
@@ -584,7 +611,7 @@ async function runBrowserModel(text) {
       browserWorker.onerror = fail;
       browserWorker.onmessageerror = fail;
       browserWorker.onmessage = ({data}) => {
-        if (data.running) $('analysis-label').textContent = 'Matching field labels with MiniLM…';
+        if (data.progress) modelProgress(data.progress);
         else if (data.result) resolve(data.result);
         else fail();
       };
@@ -607,7 +634,8 @@ async function runBrowserModel(text) {
 }
 
 async function runAppleModel(text) {
-  $('analysis-label').textContent = 'Extracting details with Apple Intelligence…';
+  $('analysis-label').textContent = 'Extracting details';
+  $('analysis-detail').textContent = 'Apple Intelligence is running on this Mac.';
   if (location.hostname !== '127.0.0.1') throw new Error('Apple AI requires the local app.');
   const response = await fetch('/api/extract', {
     method:'POST', headers:{'Content-Type':'application/json'},
@@ -671,11 +699,12 @@ async function analyze() {
     try {
       result = browserAI ? await runBrowserModel(text) : await runAppleModel(text);
     } catch (error) {
-      offerRules(error.message + ' Retry with Analyze document or use Rules.');
-      return;
-    } finally {
       busy(false);
+      offerRules(error.message + ' Retry with Analyze document or use Rules.');
+      if (!$('review').hidden) $('use-rules').focus({preventScroll:true});
+      return;
     }
+    busy(false);
     resetFeedback();
     if (text !== $('document').value || matter !== $('matter').value || previous !== current()
       || uploader !== $('reviewer').value.trim() || !$('fictional').checked) {
@@ -909,6 +938,8 @@ $('document').oninput = () => {
     message(changed ? 'Source edited. Analyze the new text before reviewing details.' : '');
   }
 };
+$('boot').remove();
+$('shell').inert = false;
 if(location.hostname==='127.0.0.1') {
   fetch('/api/config').then(response=>response.ok?response.json():null).then(config=>{
     if (config?.aiAvailable) $('engine').add(new Option(modes.ai.name, 'ai'));

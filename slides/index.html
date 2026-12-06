@@ -8,8 +8,7 @@
   <meta name="description" content="A nine-slide walkthrough of a fictional bill review, from the original source to a human decision. CEN 4010 final project.">
   <title>Matter Review · Final presentation</title>
   <link rel="icon" href="../assets/matter-icon.svg">
-  <link rel="stylesheet" href="viewer.css">
-  <script type="module" src="viewer.mjs"></script>
+  <link rel="stylesheet" href="viewer.css?v=0d6d8b79d2">
 </head>
 <body>
   <main>
@@ -22,8 +21,21 @@
     </header>
     <noscript>Enable JavaScript for slide navigation, or <a href="Matter-Review.pdf">open all nine slides as a PDF</a>.</noscript>
     <div id="stage">
-      <img id="slide" src="1.webp" width="2560" height="1440" alt="Matter Review by Sean Orgaz" draggable="false" aria-describedby="words">
-      <div id="links"></div>
+      <noscript><img class="artwork" src="1.webp" width="2560" height="1440" alt="Matter Review by Sean Orgaz"></noscript>
+      <div id="page" hidden></div>
+      <div id="loading" hidden aria-hidden="true">
+        <div class="notice">
+          <span class="book"><img src="../assets/matter-icon.svg" width="40" height="44" alt=""></span>
+          <span id="loading-label">Opening presentation…</span>
+        </div>
+      </div>
+      <div id="unavailable" hidden>
+        <p id="error-label"></p>
+        <div>
+          <button id="retry">Try again</button>
+          <a href="Matter-Review.pdf" target="_blank" rel="noopener">Open PDF</a>
+        </div>
+      </div>
     </div>
     <nav aria-label="Slide controls" hidden>
       <button id="read" aria-expanded="false" aria-controls="transcript">Slide text</button>
@@ -41,5 +53,23 @@
       <div id="sources"></div>
     </section>
   </main>
+  <script>
+    // Cover slow module loads before the viewer can handle individual slides.
+    const startup = setTimeout(() => {
+      if (!document.getElementById('stage').hasAttribute('aria-busy')) {
+        document.getElementById('loading').hidden = false;
+        document.getElementById('status').textContent = 'Opening presentation…';
+      }
+    }, 180);
+    function viewerFailed() {
+      clearTimeout(startup);
+      document.getElementById('loading').hidden = true;
+      document.getElementById('unavailable').hidden = false;
+      document.getElementById('error-label').textContent = 'Couldn’t open the presentation.';
+      document.getElementById('status').textContent = 'Try again or open the PDF.';
+      document.getElementById('retry').onclick = () => location.reload();
+    }
+  </script>
+  <script type="module" src="viewer.mjs?v=23b84d7497" onerror="viewerFailed()"></script>
 </body>
 </html>
