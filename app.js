@@ -1,10 +1,23 @@
-import {extract} from './extract.mjs';
+import {extract} from './extract.mjs?v=2';
+import {maxModelText} from './model-validation.mjs';
 import {normalizeDocument,missingFields,findConflicts,validateBackup,matterNames,isApproved} from './review-model.mjs';
 const $ = id => document.getElementById(id);
 const key = 'cen4010-matter-review-v1';
 let state = {reviews:[], current:null};
 let storageAvailable = true;
 let analyzing = false;
+let browserWorker;
+const modes = {
+  'browser-ai': {engine:'browser-ai-v1', name:'Browser AI · MiniLM', caption:'AI matches field labels on this device. First use downloads about 36 MB.'},
+  'rules': {engine:'pattern-based', name:'Rules', caption:'Rules match standard field labels in the document.'},
+  'ai': {engine:'on-device', name:'On-device AI · Apple', caption:'Apple Intelligence runs locally on this Mac.'}
+};
+
+function engineName(review) {
+  if (!review.engine) return modes.rules.name;
+  return Object.values(modes).find(mode => mode.engine === review.engine)?.name || 'Earlier extraction';
+}
+
 try { const saved=JSON.parse(localStorage.getItem(key)); if(saved) { validateBackup(saved); state=saved; } } catch { storageAvailable=false; }
 let workArea = current() ? 'editor' : 'home';
 let editingSource = !current();
@@ -224,20 +237,16 @@ function render() {
   $('print-matter').textContent = matter + ' · ' + matterNames[matter];
   optionalText('case-doc-count', reviews.length);
   optionalText('case-task-count', openTasks.length);
-  optionalText('case-approved-count', approved.length);
   optionalText('nav-saved-count', reviews.length);
   optionalText('nav-tasks-count', openTasks.length);
   $('document-title').textContent = $('filename').value.trim() || (review ? 'Pasted document' : 'Untitled document');
   $('source-category').textContent = $('category').value;
-  const engine = review?.engine || ($('engine').value === 'ai' ? 'on-device' : 'pattern-based');
-  $('source-mode').textContent = engine === 'on-device' ? 'On-device AI' : engine === 'openai' ? 'Earlier AI extraction' : 'Rule-based extraction';
+  renderMode();
   $('metadata').textContent = review ? `Received ${new Date(review.createdAt).toLocaleDateString()} · ${review.uploader || 'Uploader unrecorded'}${review.origin ? ' · ' + review.origin : ''}` : '';
   $('progress-label').textContent = `${reviewed} of ${facts.length} reviewed`;
   $('review-progress').max = facts.length || 1;
   $('review-progress').value = reviewed;
   $('count').textContent = review ? `${pending} pending` : '';
-  $('review-caption').textContent = workArea === 'home' ? 'Verify incoming documents before adding details to the matter record.'
-    : review ? 'Compare each detail with its source before recording a decision.' : 'Paste or upload fictional text to start a review.';
   renderReader(review);
   $('facts').replaceChildren();
   $('warnings').replaceChildren();
@@ -245,7 +254,9 @@ function render() {
     $('facts').append(node('p', 'Analyze the document to see its suggested details here.', 'empty'));
   } else {
     if (review.matterConfirmed === false) {
-      const match = facts.filter(fact => fact.label === 'Matter ID').map(fact => fact.original).join(', ') || 'none found';
+      const ids = facts.filter(fact => fact.label === 'Matter ID').map(fact => fact.original);
+      const quotedIds = review.text.match(/\bPI-\d{4}\b/g) || [];
+      const match = [...new Set([...ids, ...quotedIds])].join(', ') || 'none found';
       const warning = node('div', `Matter match needs review. ID in source: ${match}. Selected matter: ${review.matter}.`, 'alert');
       warning.append(button('Confirm selected matter', () => {
         if (!reviewerPresent()) return;
@@ -291,6 +302,8 @@ function showView(viewName) {
 }
 
 window.addEventListener('hashchange', () => {
+  if (analyzing && !$('cancel-browser').hidden) $('cancel-browser').click();
+  if (storageAvailable) message('');
   showView(location.hash.slice(1));
   window.scrollTo(0, 0);
 });
@@ -320,8 +333,10 @@ function enterReview() {
 }
 
 function openReview(review, fieldId) {
+  resetFeedback();
   enterReview();
   state.current = review;
+  $('fictional').checked = false;
   workArea = 'editor';
   editingSource = false;
   selectedFact = fieldId;
@@ -375,7 +390,7 @@ function renderLibrary(reviews) {
     const pending = review.facts.filter(fact => fact.status === 'Pending Review').length;
     const content = node('div', '', 'document-description');
     const heading = node('h2', title);
-    const info = [review.category];
+    const info = [review.category, engineName(review)];
     const received = new Date(review.createdAt);
     if (!Number.isNaN(received.getTime())) info.push(received.toLocaleDateString(undefined, {year:'numeric', month:'short', day:'numeric'}));
     if (review.id === state.current?.id) info.push('Current review');
@@ -475,47 +490,179 @@ function restore() {
   const review=current();if(review){$('filename').value=review.filename || 'Pasted document';$('origin').value=review.origin || ''; $('document').value=review.text;$('matter').value=review.matter;$('category').value=review.category;}
   render();
 }
+function renderMode() {
+  const mode = modes[$('engine').value];
+  const review = current();
+  $('source-mode').textContent = review ? 'Results from ' + engineName(review) : '';
+  $('ai-consent').hidden = mode === modes.rules;
+  $('format-help').hidden = mode !== modes['browser-ai'] || !editingSource;
+  let caption = mode.caption;
+  if (review) {
+    caption = engineName(review) === mode.name
+      ? 'Open a field to check its source or correct its value.'
+      : 'Viewing saved results. Choose Analyze document to run ' + mode.name + '.';
+  }
+  $('review-caption').textContent = caption;
+}
+
+function resetFeedback() {
+  $('analysis-status').hidden = true;
+  $('analysis-label').textContent = '';
+  $('use-rules').hidden = true;
+  $('cancel-browser').hidden = true;
+}
+
+function busy(active) {
+  analyzing = active;
+  $('engine').disabled = active;
+  $('analyze').disabled = active;
+  $('header-new').disabled = active;
+  $('review-editor').inert = active;
+  $('analysis-status').classList.toggle('busy', active);
+}
+
+async function runBrowserModel(text) {
+  if (!window.Worker || !window.WebAssembly) throw new Error('This browser cannot run Browser AI.');
+  const loading = !browserWorker;
+  browserWorker ||= new Worker(new URL('./browser-worker.mjs', import.meta.url), {type:'module'});
+  $('analysis-label').textContent = loading ? 'Loading Browser AI on this device…' : 'Matching field labels with MiniLM…';
+  $('cancel-browser').hidden = false;
+  let timeout;
+  try {
+    return await new Promise((resolve, reject) => {
+      const fail = () => reject(new Error('Browser AI could not load or run on this device.'));
+      timeout = setTimeout(() => reject(new Error('Browser AI took too long to load or run.')), 120000);
+      $('cancel-browser').onclick = () => reject(new Error('Browser AI canceled.'));
+      browserWorker.onerror = fail;
+      browserWorker.onmessageerror = fail;
+      browserWorker.onmessage = ({data}) => {
+        if (data.running) $('analysis-label').textContent = 'Matching field labels with MiniLM…';
+        else if (data.result) resolve(data.result);
+        else fail();
+      };
+      browserWorker.postMessage(text);
+    });
+  } catch (error) {
+    browserWorker.terminate();
+    browserWorker = null;
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+    $('cancel-browser').onclick = null;
+    $('cancel-browser').hidden = true;
+    if (browserWorker) {
+      browserWorker.onmessage = null;
+      browserWorker.onmessageerror = null;
+      browserWorker.onerror = null;
+    }
+  }
+}
+
+async function runAppleModel(text) {
+  $('analysis-label').textContent = 'Extracting details with Apple Intelligence…';
+  if (location.hostname !== '127.0.0.1') throw new Error('Apple AI requires the local app.');
+  const response = await fetch('/api/extract', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({text,fictional:true})
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'On-device extraction failed.');
+  return data;
+}
+
+function offerRules(reason) {
+  $('analysis-status').hidden = false;
+  $('analysis-label').textContent = reason;
+  $('use-rules').hidden = false;
+  $('analysis-status').scrollIntoView({block:'nearest'});
+}
+
 async function analyze() {
-  if(analyzing) return;
-  const text=$('document').value;
-  if(!text.trim()) {message('Load or paste a document first.');return;}
-  if(text.length>1000000) {message('Please use a document under 1 MB.');return;}
-  if(!reviewerPresent()) return;
-  const matter=$('matter').value;
-  const filename=$('filename').value.trim() || 'Pasted document';
-  const origin=$('origin').value.trim();
-  const uploader=$('reviewer').value.trim();
-  const ai=$('engine').value==='ai';
-  const engine=ai?'on-device':'pattern-based';
-  const existing=state.reviews.find(r=>normalizeDocument(r.text)===normalizeDocument(text) && r.matter===matter && (r.engine || 'pattern-based')===engine);
-  if(existing){openReview(existing);message('Duplicate detected. Opened the saved review instead of creating another copy.');return;}
+  if (analyzing) return;
+  resetFeedback();
+  const text = $('document').value;
+  if (!text.trim()) { message('Load or paste a document first.'); return; }
+  if (text.length > 1000000) { message('Please use a document under 1 MB.'); return; }
+  if (!reviewerPresent()) return;
+  const matter = $('matter').value;
+  const filename = $('filename').value.trim() || 'Pasted document';
+  const origin = $('origin').value.trim();
+  const uploader = $('reviewer').value.trim();
+  const mode = modes[$('engine').value];
+  const engine = mode.engine;
+  const existing = state.reviews.find(r => r.matter === matter && (r.engine || 'pattern-based') === engine
+    && normalizeDocument(r.text) === normalizeDocument(text));
+  if (existing) {
+    openReview(existing);
+    message('Duplicate detected. Opened the saved ' + mode.name + ' review.');
+    return;
+  }
   let result;
-  if(ai) {
-    if(!$('fictional').checked) { message('Confirm that the text is fictional before using AI.'); return; }
-    if(text.length>4000) { message('AI mode supports up to 4,000 characters.'); return; }
-    analyzing=true;
-    $('analyze').disabled=true;
-    message('Extracting candidate details…');
-    try {
-      const response=await fetch('/api/extract',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,fictional:true})});
-      const data=await response.json();
-      if(!response.ok) {message(data.error || 'AI extraction could not finish.');return;}
-      result=data;
-    } catch { message('The local AI service could not be reached. Retry or choose Rules.'); return; }
-    finally { analyzing=false; $('analyze').disabled=false; }
-    if(text!==$('document').value || matter!==$('matter').value) {
-      message('Document or matter changed during extraction. Analyze the current selection.');
+  if (mode === modes.rules) {
+    result = extract(text);
+  } else {
+    if (!$('fictional').checked) {
+      message('Confirm that the text is fictional before using AI.');
+      $('fictional').focus();
       return;
     }
-  } else {
-    result=extract(text);
+    if (text.length > maxModelText) {
+      offerRules('AI supports up to 4,000 characters. Shorten the text or use Rules.');
+      return;
+    }
+    const browserAI = mode === modes['browser-ai'];
+    if (browserAI && text.split('\n').filter(line => line.includes(':')).length > 40) {
+      offerRules('Browser AI supports up to 40 labeled lines. Shorten the text or use Rules.');
+      return;
+    }
+    message('');
+    const previous = current();
+    busy(true);
+    $('analysis-status').hidden = false;
+    $('analysis-status').scrollIntoView({block:'nearest'});
+    try {
+      result = browserAI ? await runBrowserModel(text) : await runAppleModel(text);
+    } catch (error) {
+      offerRules(error.message + ' Retry with Analyze document or use Rules.');
+      return;
+    } finally {
+      busy(false);
+    }
+    resetFeedback();
+    if (text !== $('document').value || matter !== $('matter').value || previous !== current()
+      || uploader !== $('reviewer').value.trim() || !$('fictional').checked) {
+      message('The review changed during extraction. Analyze the current selection.');
+      return;
+    }
   }
-  const ids=result.facts.filter(fact=>fact.label==='Matter ID');
-  const matterConfirmed=ids.length>0 && ids.every(fact=>fact.value===matter);
-  const review={filename,origin,uploader,engine,matterConfirmed,id:crypto.randomUUID(),matter,text,category:result.category,createdAt:new Date().toISOString(),facts:result.facts.map(f=>({...f,original:f.value})),history:[]};
-  log(review,'Analyzed',ai?'AI suggestions verified against source text and queued for human review.':'Rule-based suggestions generated for human review.');state.reviews.push(review);state.current=review;workArea='editor';editingSource=false;selectedFact=undefined;jumpedToSource=false;returnToReview=null;$('category').value=result.category;save();render();if(storageAvailable)message('Suggestions ready. Select a source to locate it in the document.');
+  const ids = result.facts.filter(fact => fact.label === 'Matter ID');
+  const matterConfirmed = ids.length > 0 && ids.every(fact => fact.value === matter)
+    && [...text.matchAll(/\bPI-\d{4}\b/g)].every(match => match[0] === matter);
+  const review = {
+    filename, origin, uploader, engine, matterConfirmed, id:crypto.randomUUID(), matter, text,
+    category:result.category, createdAt:new Date().toISOString(),
+    facts:result.facts.map(fact => ({...fact, original:fact.value})), history:[]
+  };
+  log(review, 'Analyzed', mode.name + ' · ' + review.facts.length + ' suggestions queued for human review.');
+  state.reviews.push(review);
+  state.current = review;
+  workArea = 'editor';
+  editingSource = false;
+  selectedFact = undefined;
+  jumpedToSource = false;
+  returnToReview = null;
+  $('category').value = result.category;
+  save();
+  render();
+  if (storageAvailable) message(review.facts.length ? '' : 'No supported fields found. Use one labeled value per line.');
+  if (!$('review').hidden) {
+    $('source-reader').focus({preventScroll:true});
+    window.scrollTo(0, 0);
+  }
 }
+
 function prepareDocument(area) {
+  resetFeedback();
   enterReview();
   workArea = area;
   editingSource = true;
@@ -546,7 +693,8 @@ function sample(conflict = false) {
   $('filename').value = conflict ? 'Fictional bill with discrepancy.txt' : 'Fictional therapy bill.txt';
   $('origin').value = 'Harbor Physical Therapy';
   $('matter').value = 'PI-1042';
-  $('document').value = `FICTIONAL MEDICAL BILL\nMatter: PI-1042\nPatient: Jordan Ellis\nProvider: Harbor Physical Therapy\nTreatment date: ${conflict ? '2026-10-19' : '2026-10-12'}\nAmount: ${conflict ? '$425.00' : '$325.00'}\n\nTherapy session following a fictional motor vehicle incident.\nAll names and details in this sample are fictional.`;
+  const dateHeading = conflict && $('engine').value === 'browser-ai' ? 'Date of service' : 'Treatment date';
+  $('document').value = `FICTIONAL MEDICAL BILL\nMatter: PI-1042\nPatient: Jordan Ellis\nProvider: Harbor Physical Therapy\n${dateHeading}: ${conflict ? '2026-10-19' : '2026-10-12'}\nAmount: ${conflict ? '$425.00' : '$325.00'}\n\nTherapy session following a fictional motor vehicle incident.\nAll names and details in this sample are fictional.`;
   save();
   render();
   if ($('engine').value === 'ai') {
@@ -554,8 +702,9 @@ function sample(conflict = false) {
     $('fictional').focus();
     return;
   }
+  // Both built-in samples are fictional by construction. Edits clear this flag.
+  $('fictional').checked = true;
   analyze();
-  if (current()) $('source-reader').focus({preventScroll:true});
   window.scrollTo(0, 0);
 }
 
@@ -593,6 +742,7 @@ if ($('back-to-field')) $('back-to-field').onclick = focusField;
 $('edit-source').onclick = () => {
   editingSource = !editingSource;
   jumpedToSource = false;
+  renderMode();
   renderReader(current());
   renderSelection();
   $(editingSource ? 'document' : 'source-reader').focus();
@@ -684,11 +834,17 @@ $('remove').onclick=()=>{
 };
 
 $('engine').onchange = () => {
-  $('ai-consent').hidden = $('engine').value !== 'ai';
+  resetFeedback();
   $('fictional').checked = false;
-  if (!current()) $('source-mode').textContent = $('engine').value === 'ai' ? 'On-device AI' : 'Rule-based extraction';
+  renderMode();
+};
+$('use-rules').onclick = () => {
+  $('engine').value = 'rules';
+  $('engine').onchange();
+  analyze();
 };
 $('document').oninput = () => {
+  resetFeedback();
   $('fictional').checked = false;
   $('edit-source').hidden = !$('document').value;
   if (current()) {
@@ -698,6 +854,6 @@ $('document').oninput = () => {
 };
 if(location.hostname==='127.0.0.1') {
   fetch('/api/config').then(response=>response.ok?response.json():null).then(config=>{
-    if(config?.aiAvailable) $('mode-options').hidden=false;
+    if (config?.aiAvailable) $('engine').add(new Option(modes.ai.name, 'ai'));
   }).catch(()=>{});
 }

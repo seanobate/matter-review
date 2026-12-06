@@ -8,7 +8,7 @@
   <title>Matter Review | CEN 4010</title>
   <link rel="icon" href="assets/matter-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/bootstrap-components.css">
-  <link rel="stylesheet" href="workspace.css?v=59e9087455">
+  <link rel="stylesheet" href="workspace.css?v=e0279c27bd">
   <link rel="stylesheet" href="records.css?v=6755ab71c8">
 </head>
 <body>
@@ -28,7 +28,7 @@
       <div class="rail-bottom">
         <p class="rail-caption">Project</p>
         <a href="https://github.com/seanobate/matter-review"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#github"></use></svg>Source code</a>
-        <a href="https://github.com/seanobate/matter-review#run-with-on-device-ai"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#book"></use></svg>On-device AI guide</a>
+        <a href="https://github.com/seanobate/matter-review#run-with-on-device-ai"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#book"></use></svg>Apple AI setup</a>
         <div class="rail-signature"><span class="signature-mark" aria-hidden="true"></span>CEN 4010 <span>Course prototype</span></div>
       </div>
     </aside>
@@ -48,8 +48,20 @@
         <div id="message" role="status" aria-live="polite"></div>
         <section class="view" id="review" aria-labelledby="review-title">
           <header class="page-header"><div><h1 id="review-title">Document review</h1><p id="review-caption">Verify incoming documents before adding details to the matter record.</p></div>
-            <button id="header-new" class="primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#plus-lg"></use></svg>New document</button>
+            <div class="review-tools">
+              <label class="sr-only" for="engine">Extraction mode</label>
+              <select id="engine" aria-describedby="review-caption">
+                <option value="browser-ai">Browser AI · MiniLM</option>
+                <option value="rules">Rules</option>
+              </select>
+              <button id="header-new" class="primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#plus-lg"></use></svg>New document</button>
+            </div>
           </header>
+          <div id="analysis-status" hidden>
+            <span id="analysis-label" role="status" aria-live="polite"></span>
+            <button class="quiet" id="cancel-browser" hidden>Cancel</button>
+            <button class="quiet" id="use-rules" hidden>Use Rules</button>
+          </div>
           <div id="intake-home">
             <section class="case-cover" aria-labelledby="case-client">
               <div class="cover-copy">
@@ -104,7 +116,7 @@
                     <label for="category">Document category</label><select id="category"><option>Other</option><option>Medical Bill</option><option>Medical Record</option><option>Insurance Correspondence</option><option>Client Communication</option></select>
                     <p id="metadata" class="muted"></p>
                   </details>
-                  <div id="mode-options" hidden><label for="engine">Extraction mode</label><select id="engine"><option value="rules">Rules</option><option value="ai">On-device AI</option></select><label id="ai-consent" hidden><input id="fictional" type="checkbox"> I confirm this document is fictional.</label></div>
+                  <div id="mode-options"><p id="format-help" class="muted" hidden>Write one field per line, such as “Provider: Harbor Physical Therapy”. Browser AI accepts 4,000 characters and up to 40 fields.</p><label id="ai-consent" hidden><input id="fictional" type="checkbox"> I confirm this document is fictional.</label></div>
                   <div class="actions"><button class="primary" id="analyze">Analyze document</button></div>
                 </div>
               </section>
@@ -134,9 +146,9 @@
           </div>
         </section>
       </main>
-      <footer class="mobile-project"><a href="https://github.com/seanobate/matter-review">Source code</a><a href="https://github.com/seanobate/matter-review#run-with-on-device-ai">On-device AI guide</a></footer>
+      <footer class="mobile-project"><a href="https://github.com/seanobate/matter-review">Source code</a><a href="https://github.com/seanobate/matter-review#run-with-on-device-ai">Apple AI setup</a></footer>
     </div>
   </div>
-  <script type="module" src="app.js?v=c93d383d4d"></script>
+  <script type="module" src="app.js?v=2aab6d4c06"></script>
 </body>
 </html>
