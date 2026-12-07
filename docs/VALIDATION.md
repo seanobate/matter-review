@@ -2,10 +2,13 @@
 
 ## Current review flow
 
-All checks use fictional documents. For the shorter [walkthrough](../README.md#demo-walkthrough), signed-out Chrome ran MiniLM on the [public build](https://github.com/seanobate/matter-review/commit/34b0bb9) at widths of 1280, 390 and 320 pixels. These are browser viewports. All three passed. The pages fit at all three widths. The checks do not establish ease of use for office staff.
+All checks use fictional documents. For the shorter [walkthrough](../README.md#demo-walkthrough), signed-out Chrome ran MiniLM on the [public build](https://github.com/seanobate/matter-review/commit/191c05a) at widths of 1280, 390 and 320 pixels. These are browser viewports. All three passed. The pages fit at all three widths. The checks do not establish ease of use for office staff.
 
 | Check | Observed result |
 | --- | --- |
+| Drop a fictional TXT and add filing choices | A PDF was refused without changing saved reviews. A TXT opened locally. New sender and category choices survived leaving the draft, returning and analyzing. |
+| Filter, sort and search | The newest source date came first. A search with no matches offered reset. Searching Saved documents by sender found the custom-category review and combined with its field-status filter. |
+| Open the month and date pickers | A marked calendar day opened the matching review. Returning restored the selected day. Correcting the first bill to October 13 changed the comparison to six days without moving its source. A selected follow-up due date survived completion. |
 | Switch case, change mode and return to the list | PI-1086 hid the PI-1042 samples. The list showed Approved and Flagged after the walkthrough. Switching to Rules showed its own decisions. A Rules correction to October 11 left October 12 visible as the source date. |
 | Show the extra fields, then hide them | The ID linked to its source and closing the list highlighted the date again. |
 | Approve date & compare | October 12 was the only approved value. The follow-up opened with October 19 pending. Earlier source and Return to comparison highlighted the matching lines. |
@@ -16,6 +19,8 @@ All checks use fictional documents. For the shorter [walkthrough](../README.md#d
 | Override a case warning | Escape and **Keep blocked** both preserved the block. Confirming the named case unlocked decisions but left every suggestion pending. |
 | Reopen saved work and start fresh | A simulated old assignment remained selectable. The practice tab retained its own example on reload and left the regular workspace unchanged. |
 | Cancel the model download at the network layer | The explicit Rules option recovered the sample. Approval and comparison still worked. |
+
+The [bill calendar](evidence/bill-calendar.png) shows the selected day in the public demo. The [date picker on a phone-sized viewport](evidence/date-picker.png) edits a suggestion before approval. The [browser check](../scripts/check-workspace.cjs) reproduces these paths with fictional inputs.
 
 In separate local checks the live Apple model ran on two sample bills and three incomplete bills. All three incomplete reviews recovered the ID and flagged the two missing fields. The Node suite uses controlled responses for Mac extraction and runs the bundled MiniLM model. Codex assisted with the implementation and browser checks. The following sections include earlier tests and the controls used at the time.
 
@@ -33,7 +38,7 @@ In separate local checks the live Apple model ran on two sample bills and three 
 | NFR06–08 usability and fallback | Run Rules mode and exercise the two fictional bills in on-device AI mode. Reload the completed follow-up. | The source quote highlighted correctly. Model results remained pending until a reviewer acted. The completed follow-up persisted. A formal latency study remains open. |
 | NFR09–10 backup and audit | Test a valid older backup, duplicate IDs, and invalid source or task references. Inspect the human review history. | A compatible backup passed validation. Invalid backups were rejected. History records who, when, and the action. |
 
-Run all 17 automated checks with `node --test tests/*.test.mjs`. The [README](../README.md) gives the browser workflow and commands for repeating it.
+Run all 31 automated checks with `node --test tests/*.test.mjs`. The [README](../README.md) gives the browser workflow and commands for repeating it.
 
 [Earlier on-device browser evidence](evidence/matter-review-on-device-demo.jpg) shows the second fictional bill, an escalated discrepancy, and a completed follow-up after reload.
 
