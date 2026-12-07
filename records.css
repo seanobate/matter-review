@@ -164,3 +164,12 @@ button.approved-source:hover { color: #123e85; text-decoration-thickness: 2px; }
   .review-start, .record-admin-tools { display: none; }
   .record-empty > .icon { display: none; }
 }
+#library-tools {display:flex;flex-wrap:wrap;align-items:end;gap:.75rem;margin-bottom:1rem}
+#library-tools #document-search {flex:1 1 14rem;margin:0;max-width:none}
+.library-select {min-width:0;flex:1 1 9rem;max-width:14rem}
+.library-select label {font-size:.78rem;color:var(--sub);margin:0 0 .32rem}
+.library-select select {width:100%;min-height:2.55rem}
+@media (max-width:36rem) {
+  #library-tools #document-search {flex-basis:100%}
+  .library-select {flex:1 1 6rem}
+}
