@@ -1,6 +1,10 @@
+import {enhanceControls} from './controls.mjs?v=35a06aadfe';
+import {selectDocuments} from './library.mjs?v=f2f7e28472';
+import {createBillBrowser} from './bills.mjs?v=876bf79348';
+import {bindFileDrop,catalogFrom,editChoice,mergeCatalogs,readTextFile,sampleOrigins} from './intake.mjs?v=3b9af642a7';
 import {extract} from './extract.mjs?v=2';
 import {maxModelText} from './model-validation.mjs';
-import {dateGap,normalizeDocument,missingFields,findConflicts,validateBackup,matterNames,isApproved} from './review-model.mjs?v=6f7993371f';
+import {categories,dateGap,normalizeDocument,missingFields,findConflicts,validateBackup,matterNames,isApproved} from './review-model.mjs?v=0930e38fcc';
 const $ = id => document.getElementById(id);
 const key = 'cen4010-matter-review-v1';
 const practice = new URLSearchParams(location.search).has('practice');
@@ -223,12 +227,12 @@ function renderReader(review) {
   $('review-editor').classList.toggle('intake-only', !review);
   $('review-editor').classList.toggle('reading', readMode && !!review);
   $('edit-source').textContent = readMode ? 'Edit text' : 'Read source';
-  if ($('back-to-review')) $('back-to-review').hidden = !returnToReview;
+
   $('review-editor').classList.toggle('earlier', !!returnToReview);
   if ($('back-to-field')) {
     const field = review?.facts.find(fact => fact.id === selectedFact);
     $('back-to-field').hidden = !readMode || !jumpedToSource || !field;
-    if (field) $('back-to-field').textContent = `Back to ${field.label}`;
+    if (field) $('back-to-field').replaceChildren(recordIcon('arrow-left'), 'Back to ' + field.label);
   }
   reader.replaceChildren();
   if (!readMode) return;
@@ -477,12 +481,12 @@ function render() {
   $('review-editor').hidden = workArea !== 'editor';
   $('review-editor').classList.toggle('sample-review', Boolean(date));
   $('sample-matter-note').hidden = matter === 'PI-1042';
-  $('sample-list').hidden = matter !== 'PI-1042';
+  $('mismatch').closest('section').hidden = matter !== 'PI-1042';
   $('print-matter').textContent = matter + ' · ' + matterNames[matter];
   optionalText('nav-saved-count', reviews.length || '');
   optionalText('nav-tasks-count', openTasks.length || '');
   $('document-title').textContent = $('filename').value.trim() || (review ? 'Pasted document' : 'Untitled document');
-  $('source-category').textContent = $('category').value;
+  $('source-category').textContent = $('category').value || review?.category || '';
   renderMode();
   $('metadata').textContent = review ? `Received ${new Date(review.createdAt).toLocaleDateString()} · ${review.uploader || 'Uploader unrecorded'}${review.origin ? ' · ' + review.origin : ''}` : '';
   $('progress-label').textContent = `${reviewed} of ${facts.length} reviewed`;
@@ -554,17 +558,101 @@ function render() {
   renderLibrary(reviews);
   renderTasks(reviews);
   renderRecord(reviews);
+  updateBack();
+  enhanceControls();
 }
 
+// Back stays inside this workspace. Reviews are looked up by ID when returning
+// so an earlier screen cannot rewind a saved approval or task decision.
+const trail = [];
+const sectionName = {review:'Document review', saved:'Saved documents', 'follow-up':'Follow-ups', approved:'Approved record'};
 const views = [...document.querySelectorAll('.view')];
 const viewLinks = [...document.querySelectorAll('[data-view]')];
-function showView(viewName) {
+function visiblePage() { return views.find(view => !view.hidden)?.id || 'review'; }
+function rememberPage() {
+  const view = visiblePage();
+  const loc = { view, matter:$('matter').value, y:window.scrollY };
+  if (view === 'review') {
+    loc.area = workArea;
+    if (workArea === 'editor') {
+      const r = current();
+      loc.id = r?.id;
+      loc.fact = selectedFact;
+      loc.earlier = returnToReview;
+      loc.edit = editingSource;
+      loc.name = r?.filename || 'New document';
+      loc.details = $('intake-details').open;
+      if (!r || editingSource) loc.draft = {
+        text:$('document').value, filename:$('filename').value, category:$('category').value,
+        origin:$('origin').value, confirmed:$('fictional').checked
+      };
+    }
+  }
+  const prev = trail.at(-1);
+  if (prev && prev.view === loc.view && prev.area === loc.area && prev.id === loc.id && prev.fact === loc.fact) trail.pop();
+  trail.push(loc);
+  if (trail.length > 20) trail.shift();
+}
+function updateBack() {
+  const page = visiblePage();
+  const loc = trail.at(-1);
+  const inCalendar = page === 'review' && workArea === 'home' && $('bill-calendar-toggle').getAttribute('aria-pressed') === 'true';
+  const selectedDay = inCalendar && !$('bill-calendar').hidden && $('bill-days').querySelector('[aria-pressed="true"]');
+  const compare = page === 'review' && workArea === 'editor' && !!returnToReview;
+  $('back-to-review').hidden = !compare;
+  $('workspace-back').hidden = compare;
+  $('back-nav').hidden = !inCalendar && !compare && !loc && page === 'review' && workArea === 'home';
+  const name = inCalendar ? (selectedDay ? 'whole month' : 'bill list') : loc?.name || sectionName[loc?.view || 'review'];
+  $('workspace-back').lastElementChild.textContent = 'Back to ' + name;
+  $('workspace-back').title = 'Back to ' + name;
+}
+function returnPage() {
+  if (analyzing) return;
+  resetFeedback();
+  if (visiblePage() === 'review' && workArea === 'home' && $('bill-calendar-toggle').getAttribute('aria-pressed') === 'true') {
+    const day = !$('bill-calendar').hidden && $('bill-days').querySelector('[aria-pressed="true"]');
+    if (day) day.click();
+    else { $('bill-list-toggle').click(); $('bill-list-toggle').focus(); }
+    return;
+  }
+  const loc = trail.pop() || {view:'review', area:'home'};
+  if (loc.view === 'review') {
+    showView('review', false);
+    const r = loc.id && state.reviews.find(d => d.id === loc.id && d.matter === $('matter').value);
+    const area = loc.area === 'editor' && (r || loc.draft) ? 'editor' : 'home';
+    prepareDocument(area, false);
+    state.current = r || null;
+    selectedFact = loc.fact;
+    editingSource = loc.edit ?? true;
+    returnToReview = loc.earlier || null;
+    if (r) restore();
+    if (area === 'editor' && loc.draft) {
+      $('document').value = loc.draft.text;
+      $('filename').value = loc.draft.filename;
+      restoreIntakeDraft(loc.draft);
+      $('fictional').checked = loc.draft.confirmed;
+    }
+    $('intake-details').open = area === 'editor' && !!loc.details;
+    save();
+    render();
+  }
+  showView(loc.view, false);
+  history.replaceState(null, '', '#' + loc.view);
+  if (storageAvailable) message('');
+  $('workspace-main').focus({preventScroll:true});
+  window.scrollTo(0, loc.y || 0);
+}
+$('workspace-back').onclick = returnPage;
+$('bill-browser').addEventListener('bill-view-change', updateBack);
+function showView(viewName, remember = true) {
   const active = views.find(view => view.id === viewName) || $('review');
+  if (remember && active.id !== visiblePage()) rememberPage();
   for (const view of views) view.hidden = view !== active;
   for (const link of viewLinks) {
     if (link.dataset.view === active.id) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
+  updateBack();
 }
 
 window.addEventListener('hashchange', () => {
@@ -573,7 +661,7 @@ window.addEventListener('hashchange', () => {
   showView(location.hash.slice(1));
   window.scrollTo(0, 0);
 });
-showView(location.hash.slice(1));
+showView(location.hash.slice(1), false);
 
 document.querySelector('.skip-link').addEventListener('click', event => {
   event.preventDefault();
@@ -591,17 +679,18 @@ settings.addEventListener('keydown', event => {
   }
 });
 
-function enterReview() {
+function enterReview(remember = true) {
   if (!location.hash) history.replaceState(null, '', '#review');
   if ($('review').hidden) {
-    showView('review');
+    showView('review', remember);
     history.pushState(null, '', '#review');
   }
 }
 
-function openReview(review, fieldId, previous = null) {
+function openReview(review, fieldId, previous = null, remember = true) {
+  if (remember) rememberPage();
   resetFeedback();
-  enterReview();
+  enterReview(false);
   state.current = review;
   $('fictional').checked = false;
   workArea = 'editor';
@@ -697,17 +786,16 @@ function renderRecord(reviews) {
 function renderLibrary(reviews) {
   const query = $('search').value.toLowerCase().trim();
   const container = $('library');
-  $('document-search').hidden = !reviews.length;
+  $('library-tools').hidden = !reviews.length;
   if (!reviews.length) {
     container.replaceChildren(reviewPrompt('folder2-open', 'No saved documents yet', 'Open a sample bill or review a fictional text file to save it here.'));
     return;
   }
-  const filtered = reviews.filter(review =>
-    [review.filename, review.category, review.text].join(' ').toLowerCase().includes(query)
-  );
+  const filtered = selectDocuments(reviews, query, $('saved-filter').value, $('saved-sort').value);
   if (!filtered.length) {
-    const empty = recordEmptyState('search', 'No matching documents', 'Try a different name or phrase.');
-    empty.append(button('Clear search', () => {
+    const empty = recordEmptyState('search', 'No matching documents', 'Change the filter or try a different search.');
+    empty.append(button('Reset search and filter', () => {
+      $('saved-filter').value = '';
       $('search').value = '';
       renderLibrary(reviews);
       $('search').focus();
@@ -716,7 +804,7 @@ function renderLibrary(reviews) {
     return;
   }
   const list = node('ul', '', 'document-list');
-  for (const review of filtered.reverse()) {
+  for (const review of filtered) {
     const row = node('li', '', 'document-row');
     const title = review.filename || review.text.split('\n').find(line => line.trim()) || 'Untitled document';
     const pending = review.facts.filter(fact => fact.status === 'Pending Review').length;
@@ -769,6 +857,11 @@ function taskFields(task) {
     const control = node(tag, '');
     control.id = `${task.id}-${name}`;
     label.htmlFor = control.id;
+    if (name === 'notes' || name === 'custom') {
+      const star = node('span',' *','required-mark');
+      star.setAttribute('aria-hidden','true');
+      label.append(star);
+    }
     const head = node('div', '', 'queue-label');
     head.append(label);
     if (hint) {
@@ -797,18 +890,22 @@ function taskFields(task) {
   name.value = draft?.name ?? '';
   owner.parentElement.append(name.parentElement);
   name.parentElement.hidden = !custom.selected;
+  name.required = custom.selected;
   const help = node('p', 'No one is notified.', 'queue-help');
   help.id = `${owner.id}-help`;
   owner.setAttribute('aria-describedby', help.id);
   owner.parentElement.append(help);
   owner.onchange = () => {
     name.parentElement.hidden = !custom.selected;
+    name.required = custom.selected;
     if (custom.selected) name.focus();
   };
   const due = field('due', 'Due date', 'input', 'Optional');
   due.type = 'date';
   due.value = draft?.due ?? task.due;
   const notes = field('notes', 'Follow-up notes', 'textarea', 'Required to complete');
+  // A draft can be saved without notes. Completion requires them.
+  notes.required = task.status === 'Completed';
   notes.rows = 2;
   notes.maxLength = 1000;
   notes.placeholder = 'What did you check and what did you find?';
@@ -867,6 +964,7 @@ function renderTasks(reviews) {
       if (custom.selected && !name.value.trim()) {
         return invalid(name, 'Enter a fictional name or choose Unassigned.');
       }
+      if (!due.validity.valid) return invalid(due, 'Enter a complete, valid due date or clear the field.');
       if ((complete || completed) && !notes.value.trim()) {
         return invalid(notes, 'A completed follow-up needs a resolution note.');
       }
@@ -902,41 +1000,46 @@ function renderTasks(reviews) {
     container.append(item);
   }
 }
-$('search').oninput=()=>renderLibrary(state.reviews.filter(review=>review.matter===$('matter').value));
+const updateLibrary = () => renderLibrary(state.reviews.filter(review => review.matter === $('matter').value));
+$('search').oninput = updateLibrary;
+$('saved-filter').onchange = updateLibrary;
+$('saved-sort').onchange = updateLibrary;
 
 function restore() {
-  const review=current();if(review){$('filename').value=review.filename || 'Pasted document';$('origin').value=review.origin || ''; $('document').value=review.text;$('matter').value=review.matter;$('category').value=review.category;}
+  const review = current();
+  if (review) {
+    $('filename').value = review.filename || 'Pasted document'; $('document').value = review.text; $('matter').value = review.matter;
+  }
+  restoreIntakeDraft(review ? {origin:review.origin, category:review.categoryOverride === false ? '' : review.category} : readIntakeDraft());
   render();
 }
+const updateBillList = createBillBrowser($('bill-browser'), {
+  icon: recordIcon,
+  engineLabel: engineName,
+  open(bill, fieldId) {
+    if (bill.review) openReview(bill.review, fieldId);
+    else if (bill.kind) sample(bill.kind === 'follow-up');
+  }
+});
 function renderMode() {
   const mode = modes[$('engine').value];
   const review = workArea === 'home' ? null : current();
   $('mode-description').textContent = mode.caption;
   if (workArea === 'home') {
+    const matter = $('matter').value;
     $('bill-engine').textContent = mode.name.split(' · ')[0];
-    // Display the decision for the exact document and engine that Open will resume.
-    // The date printed on each bill stays visible even if a reviewer corrects it.
-    const dateStatus = (id, followup) => {
-      const text = billText(followup, mode === modes['browser-ai']);
-      const saved = savedDocument('PI-1042', mode.engine, text);
-      const date = saved?.facts.find(f => f.label === 'Treatment date');
-      const status = date?.status || (saved ? 'Missing' : 'Not reviewed');
-      $(id).dataset.status = status;
-      $(id).textContent = status === 'Escalated' ? 'Flagged' : status;
-      if (status === 'Corrected') $(id).textContent = 'Corrected to ' + date.value;
-      return date;
-    };
-    const first = dateStatus('therapy-status', false);
-    const second = dateStatus('followup-status', true);
-    const ready = Boolean(first && isApproved(first));
-    $('replay').hidden = !state.reviews.length;
-    $('conflict').hidden = !ready && !second;
-    $('compare-hint').hidden = !$('conflict').hidden;
-    $('sample').classList.toggle('featured', !ready);
-    $('conflict').classList.toggle('featured', ready);
+    const samples = ['therapy','follow-up'].map((kind, i) => {
+      const text = billText(Boolean(i), mode === modes['browser-ai']);
+      return {kind, title:i ? 'Follow-up bill':'Therapy bill', provider:'Harbor Physical Therapy',
+        amount:i ? '$425.00':'$325.00', source:i ? '2026-10-19':'2026-10-12',
+        reviewId:savedDocument('PI-1042',mode.engine,text)?.id};
+    });
+    updateBillList(matter,state.reviews,samples);
+    $('replay').hidden = !state.reviews.some(r=>r.matter===matter);
   }
   $('source-mode').textContent = review ? 'Results from ' + engineName(review) : '';
   $('ai-consent').hidden = mode === modes.rules;
+  $('fictional').required = mode !== modes.rules;
   $('format-help').hidden = mode !== modes['browser-ai'] || !editingSource;
   let caption = mode.caption;
   if (review) {
@@ -982,6 +1085,8 @@ function busy(active) {
   $('engine').disabled = active;
   $('analyze').disabled = active;
   $('header-new').disabled = active;
+  $('workspace-back').disabled = active;
+  $('back-to-review').disabled = active;
   $('review-editor').inert = active;
   $('review-editor').setAttribute('aria-busy', String(active));
   $('analysis-status').classList.toggle('busy', active);
@@ -1078,13 +1183,13 @@ async function analyze() {
   if (!reviewerPresent()) return;
   const matter = $('matter').value;
   const filename = $('filename').value.trim() || 'Pasted document';
-  const origin = $('origin').value.trim();
+  const {origin,category:categoryChoice} = readIntakeDraft();
   const uploader = $('reviewer').value.trim();
   const mode = modes[$('engine').value];
   const engine = mode.engine;
   const existing = savedDocument(matter, engine, text);
   if (existing) {
-    openReview(existing);
+    openReview(existing, undefined, null, false);
     message(sampleKind(existing) || existing.text === mismatchText
       ? 'Your previous decisions are saved. Continue where you left off.'
       : 'Duplicate detected. Opened the saved ' + mode.name + ' review.');
@@ -1134,7 +1239,7 @@ async function analyze() {
     && [...text.matchAll(/\bPI-\d{4}\b/g)].every(match => match[0] === matter);
   const review = {
     filename, origin, uploader, engine, matterConfirmed, id:crypto.randomUUID(), matter, text,
-    category:result.category, createdAt:new Date().toISOString(),
+    category:categoryChoice || result.category, detectedCategory:result.category, categoryOverride:Boolean(categoryChoice), createdAt:new Date().toISOString(),
     facts:result.facts.map(fact => ({...fact, original:fact.value})), history:[]
   };
   log(review, 'Analyzed', mode.name + ' · ' + review.facts.length + ' suggestions queued for human review.');
@@ -1145,16 +1250,17 @@ async function analyze() {
   selectedFact = undefined;
   jumpedToSource = false;
   returnToReview = null;
-  $('category').value = result.category;
+  restoreIntakeDraft({origin,category:categoryChoice});
   save();
   render();
   if (storageAvailable) message(review.facts.length ? '' : 'No supported fields found. Use one labeled value per line.');
   if (!$('review').hidden) focusReview();
 }
 
-function prepareDocument(area) {
+function prepareDocument(area, remember = true) {
+  if (remember && !(area === 'home' && workArea === 'home' && visiblePage() === 'review')) rememberPage();
   resetFeedback();
-  enterReview();
+  enterReview(false);
   workArea = area;
   editingSource = true;
   selectedFact = undefined;
@@ -1164,14 +1270,17 @@ function prepareDocument(area) {
   $('document').value = '';
   $('filename').value = '';
   $('file').value = '';
-  $('origin').value = '';
-  $('category').value = 'Other';
+  fileGeneration++;
+  $('intake-details').open = false;
+  for (const id of ['home-file-error','source-file-error']) $(id).hidden = true;
+  restoreIntakeDraft();
   $('fictional').checked = false;
 }
 
 function startDocument() {
   if (analyzing) return;
   prepareDocument('editor');
+  $('intake-details').open = true;
   save();
   render();
   message('');
@@ -1201,7 +1310,7 @@ function sample(conflict = false, mismatch = false) {
   if (analyzing) return;
   prepareDocument('editor');
   $('filename').value = mismatch ? 'Incomplete bill.txt' : conflict ? 'Follow-up bill.txt' : 'Therapy bill.txt';
-  $('origin').value = mismatch ? 'Sample document' : 'Harbor Physical Therapy';
+  restoreIntakeDraft({origin:mismatch ? 'Sample document' : 'Harbor Physical Therapy'});
   $('matter').value = 'PI-1042';
   $('document').value = mismatch ? mismatchText : billText(conflict, $('engine').value === 'browser-ai');
   save();
@@ -1220,9 +1329,8 @@ function sample(conflict = false, mismatch = false) {
 $('go-samples').onclick = () => {
   $('matter').value = 'PI-1042';
   $('matter').onchange();
-  document.querySelector('.bill-rows .featured').focus({preventScroll:true});
+  ($('sample') || $('bill-query')).focus({preventScroll:true});
 };
-$('sample').onclick = () => sample();
 $('mismatch').onclick = () => sample(false, true);
 $('approved').addEventListener('click', event => {
   if (event.target.closest('#record-mismatch')) sample(false, true);
@@ -1231,7 +1339,6 @@ document.querySelector('.identity').onclick = event => {
   event.preventDefault();
   $('more-samples').click();
 };
-$('conflict').onclick = () => sample(true);
 $('analyze').onclick = analyze;
 $('start-document').onclick = startDocument;
 $('header-new').onclick = startDocument;
@@ -1247,13 +1354,15 @@ $('more-samples').onclick = () => {
   save();
   render();
   message('');
-  ($('sample-list').hidden ? $('upload-home') : document.querySelector('.bill-rows .featured')).focus({preventScroll:true});
+  const firstAction = $('bill-query');
+  (firstAction || $('workspace-main')).focus({preventScroll:true});
   window.scrollTo(0, 0);
 };
-if ($('upload-home')) $('upload-home').onclick = () => $('file').click();
+
 if ($('back-to-review')) $('back-to-review').onclick = () => {
   if (returnToReview) {
-    openReview(returnToReview.review, returnToReview.fieldId);
+    if (trail.at(-1)?.id === returnToReview.review?.id) trail.pop();
+    openReview(returnToReview.review, returnToReview.fieldId, null, false);
     focusField();
   }
 };
@@ -1276,6 +1385,8 @@ $('edit-source').onclick = () => {
   $(editingSource ? 'document' : 'source-reader').focus();
 };
 $('matter').onchange = () => {
+  trail.length = 0;
+  $('search').value = $('saved-filter').value = '';
   state.current = null;
   selectedFact = undefined;
   jumpedToSource = false;
@@ -1285,17 +1396,106 @@ $('matter').onchange = () => {
   render();
   message(workArea === 'editor' ? 'Matter changed. Analyze the document for this matter before reviewing.' : 'Switched matter.');
 };
-$('category').onchange = () => {
-  const review = current();
-  if (review) {
-    review.category = $('category').value;
-    log(review, 'Category updated', review.category);
-    save();
+function readIntakeDraft() {
+  return {category:$('category').value,origin:$('origin').value};
+}
+function intakeCatalog() { return catalogFrom(state,categories); }
+const choiceGroups = [...document.querySelectorAll('[data-choice]')];
+function restoreIntakeDraft(draft = {}) {
+  const catalog = intakeCatalog();
+  for (const group of choiceGroups) {
+    const kind = group.dataset.choice, select = $(kind);
+    const picked = draft[kind] || '';
+    const suggested = current()?.detectedCategory;
+    const hint = kind === 'origin' ? 'Choose a sender (optional)' : suggested ? 'Automatic · ' + suggested : 'Suggest from text';
+    const defaults = kind === 'category' ? categories : sampleOrigins;
+    const entries = [...new Set([...defaults,...catalog[kind],...(picked ? [picked] : [])])];
+    select.replaceChildren(new Option(hint,''), ...entries.map(value => new Option(value,value)));
+    select.value = picked;
+    group.querySelector('[data-choice-rename]').hidden = !catalog[kind].includes(picked) || defaults.includes(picked);
+    closeChoice(group);
   }
-  render();
-};
+}
+function closeChoice(group) {
+  const input = $(group.dataset.choice + '-entry');
+  input.required = false;
+  input.removeAttribute('aria-invalid');
+  input.value = '';
+  group.querySelector('.choice-editor').hidden = true;
+  group.querySelector('.intake-error').hidden = true;
+  for (const trigger of group.querySelectorAll('[data-choice-add], [data-choice-rename]')) trigger.setAttribute('aria-expanded','false');
+}
+for (const group of choiceGroups) {
+  const kind = group.dataset.choice, select = $(kind), entry = $(kind + '-entry');
+  const editor = group.querySelector('.choice-editor'), error = group.querySelector('.intake-error');
+  const add = group.querySelector('[data-choice-add]'), rename = group.querySelector('[data-choice-rename]');
+  const noun = kind === 'category' ? 'category' : 'sender';
+  editor.id = kind + '-editor';
+  let previous = '', opener = add;
+  function open(trigger) {
+    if (opener === trigger && !editor.hidden) { closeChoice(group); return; }
+    closeChoice(group);
+    previous = trigger === rename ? select.value : '';
+    opener = trigger;
+    editor.querySelector('label').firstChild.textContent = (previous ? 'Rename ' : 'New ') + noun + ' ';
+    entry.value = previous; entry.required = true; editor.hidden = false;
+    trigger.setAttribute('aria-expanded','true'); entry.focus(); entry.select();
+  }
+  for (const trigger of [add,rename]) {
+    trigger.setAttribute('aria-controls',editor.id);
+    trigger.onclick = () => open(trigger);
+  }
+  function cancel() { closeChoice(group); opener.focus(); }
+  function accept() {
+    try {
+      const {catalog,value} = editChoice(intakeCatalog(),kind,entry.value,kind === 'category' ? categories : sampleOrigins,previous);
+      state.intakeCatalog = catalog;
+      const draft = {...readIntakeDraft(),[kind]:value};
+      restoreIntakeDraft(draft);
+      select.dispatchEvent(new Event('change',{bubbles:true}));
+      save(); select.focus();
+    } catch (err) {
+      error.hidden = false; error.textContent = err.message;
+      entry.setAttribute('aria-invalid','true'); entry.focus();
+    }
+  }
+  group.querySelector('[data-choice-save]').onclick = accept;
+  group.querySelector('[data-choice-cancel]').onclick = cancel;
+  entry.onkeydown = event => {
+    if (event.isComposing) return;
+    if (event.key === 'Enter' || event.key === 'Escape') {
+      event.preventDefault(); event.stopPropagation();
+      if (event.key === 'Enter') accept(); else cancel();
+    }
+  };
+  select.onchange = () => {
+    const review = current(), picked = select.value;
+    group.querySelector('[data-choice-rename]').hidden = !intakeCatalog()[kind].includes(picked) || (kind === 'category' ? categories : sampleOrigins).includes(picked);
+    closeChoice(group);
+    if (review) {
+      if (kind === 'category') {
+        review.detectedCategory ||= categories.includes(review.category) ? review.category : extract(review.text).category;
+        review.categoryOverride = Boolean(picked);
+      }
+      const value = kind === 'category' ? picked || review.detectedCategory : picked;
+      if (review[kind] !== value) {
+        review[kind] = value;
+        log(review,kind === 'category' ? 'Category updated' : 'Sender updated',value || 'Sender removed');
+      }
+      save();
+    }
+    render();
+  };
+}
 $('filename').oninput = () => {
   $('document-title').textContent = $('filename').value.trim() || 'Untitled document';
+};
+$('filename').onchange = () => {
+  const review = current(), name = $('filename').value.trim() || 'Pasted document';
+  if (!review || review.filename === name) return;
+  review.filename = name;
+  log(review,'Document renamed',name);
+  save(); render();
 };
 function showReviewer() {
   const name = $('reviewer').value.trim();
@@ -1305,26 +1505,36 @@ function showReviewer() {
 }
 $('reviewer').oninput = showReviewer;
 showReviewer();
-$('file').onchange = async event => {
-  const file = event.target.files[0];
-  if (!file) return;
-  if (!/\.txt$/i.test(file.name) || file.size > 1000000) {
-    event.target.value = '';
-    message('Choose a TXT document up to 1 MB.');
-    return;
-  }
+let fileGeneration = 0;
+async function receiveFile(files, area) {
+  if (analyzing || !files?.length) return;
+  const generation = ++fileGeneration, locationBefore = location.href, prior = current();
+  const textBefore = $('document').value, matterBefore = $('matter').value;
+  const error = $(area.id === 'drop-home' ? 'home-file-error' : 'source-file-error');
+  for (const id of ['home-file-error','source-file-error']) $(id).hidden = true;
   try {
-    const contents = await file.text();
+    const file = await readTextFile(files);
+    if (!file || generation !== fileGeneration || location.href !== locationBefore || prior !== current()
+      || textBefore !== $('document').value || matterBefore !== $('matter').value || analyzing) return;
     prepareDocument('editor');
-    $('document').value = contents;
-    $('filename').value = file.name;
+    $('document').value = file.contents;
+    $('filename').value = file.name.slice(0,160);
+    $('intake-details').open = true;
     save();
     render();
-    message(`Loaded ${file.name}. Select a matter and analyze the document.`);
+    if (storageAvailable) message('Loaded ' + file.name + '. Check the text, then analyze the document.');
     $('document').focus();
-  } catch {
-    message('The document could not be read. Try pasting its text.');
+  } catch (err) {
+    if (generation !== fileGeneration || location.href !== locationBefore || prior !== current()) return;
+    error.hidden = false; error.textContent = err.message;
   }
+}
+bindFileDrop($('drop-home'), $('file'), $('upload-home'), receiveFile);
+bindFileDrop($('drop-source'), $('file'), $('upload-source'), receiveFile);
+$('file').onchange = event => {
+  const files = [...event.target.files];
+  event.target.value = '';
+  receiveFile(files,$(workArea === 'home' ? 'drop-home' : 'drop-source'));
 };
 $('export').onclick=()=>{const data={exportedAt:new Date().toISOString(),...state};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=node('a','');a.href=url;a.download='matter-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 restore();if(!storageAvailable)message('Browser storage unavailable. Export your review to keep your work.');
@@ -1338,10 +1548,12 @@ $('backup').onchange=async event=>{
   if(!file) return;
   try {
     if(file.size>5000000) throw new Error('Use a backup under 5 MB.');
-    const incoming=validateBackup(JSON.parse(await file.text()));
+    const backup=JSON.parse(await file.text());
+    const incoming=validateBackup(backup);
     const known=new Set(state.reviews.map(review=>review.id));
     const additions=incoming.filter(review=>!known.has(review.id));
-    const next={...state,reviews:[...state.reviews,...additions]};
+    const next={...state,reviews:[...state.reviews,...additions],
+      intakeCatalog:mergeCatalogs(intakeCatalog(),catalogFrom(backup,categories))};
     // Persist before replacing the active state so a failed import leaves it intact.
     reviewStore().setItem(key,JSON.stringify(next));
     state=next;restore();message(`Restored ${additions.length} documents. Existing document IDs were kept.`);
@@ -1353,7 +1565,12 @@ $('remove').onclick=()=>{
   try {
     reviewStore().removeItem(key);
     state = {reviews:[], current:null};
-    prepareDocument('home');
+    trail.length = 0;
+    $('bill-reset').click();
+    $('bill-list-toggle').click();
+    $('search').value = $('saved-filter').value = '';
+    $('saved-sort').value = 'newest';
+    prepareDocument('home', false);
     $('remove-confirm').value = '';
     render();
     message('Browser workspace removed.');

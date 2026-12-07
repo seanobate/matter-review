@@ -1,0 +1,38 @@
+/* Two routes into the same local TXT reader. */
+.imports:has(.home-drop) {display:grid;justify-items:end;gap:.23rem;min-width:0;}
+.file-drop {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.7rem;background:#f8faff;border:1px dashed #9bacc6;border-radius:.55rem;padding:.72rem .82rem;color:var(--ink);}
+.file-drop.drop-active {background:#eaf0ff;border:2px dashed var(--accent);padding:calc(.72rem - 1px) calc(.82rem - 1px);}
+.file-drop .drop-icon {color:var(--accent);width:1.22rem;height:1.22rem;}
+.drop-copy {min-width:0;}
+.file-drop .drop-copy strong {display:block;font-size:.87rem;font-weight:650;line-height:1.35;}
+.file-drop .drop-copy p,.file-drop #file-note {margin:.18rem 0 0;text-align:left;font-size:.75rem;line-height:1.4;color:var(--sub);}
+.file-drop button {white-space:nowrap;min-height:2.25rem;padding:.35rem .67rem;font-size:.82rem;font-weight:630;}
+.imports .paste-link, .meta-choice .meta-link {min-height:1.9rem;padding:.15rem .3rem;border:0;box-shadow:none;background:transparent;color:var(--accent);font-size:.81rem;font-weight:610;}
+.imports .paste-link:hover,.meta-choice .meta-link:hover {background:#eef3ff;text-decoration:underline;}
+#source-category,#metadata,.choice-editor {overflow-wrap:anywhere;}
+#source-entry-label {margin:.7rem 0 .35rem;}
+#source-entry-label:has(+ textarea[hidden]) {display:none;}
+.intake-required {color:#b42335;font-weight:720;}
+.source-drop {margin-top:.85rem;}
+.meta-choice {margin-top:.8rem;}
+.meta-choice .choice-head {display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;}
+.choice-head label {margin:0 auto 0 0;}
+.choice-editor {margin-top:.4rem;background:#f5f7fb;border:1px solid var(--line);border-radius:.45rem;padding:.6rem .7rem;}
+.choice-editor label {margin:0 0 .3rem;}
+.choice-actions {display:flex;flex-wrap:wrap;gap:.55rem;align-items:center;margin-top:.5rem;}
+.choice-actions button {min-height:2.15rem;padding:.3rem .65rem;font-size:.82rem;}
+.intake-error, .imports .intake-error, #intake-details .intake-error {margin:.35rem 0 .15rem;color:#942135;font-size:.85rem;font-weight:550;}
+#intake-details {container-type:inline-size;}
+@container (max-width: 21rem) {
+  .source-drop {grid-template-columns:auto minmax(0,1fr);}
+  .source-drop button {grid-column:2;justify-self:start;}
+}
+@media (max-width: 760px) {
+  .intake-head:has(.home-drop) {display:grid;gap:.8rem;}
+  .imports:has(.home-drop) {justify-self:stretch;justify-items:start;}
+  .home-drop {width:100%;}
+}
+@media (max-width: 350px) {
+  .home-drop .drop-icon {display:none;}
+  .home-drop {grid-template-columns:minmax(0,1fr) auto;}
+}

@@ -1,3 +1,4 @@
+import {validTitle,validateCatalog} from './intake.mjs?v=3b9af642a7';
 export const matterNames = {'PI-1042':'Jordan Ellis','PI-1086':'Morgan Reed'};
 export const categories = ['Other','Medical Bill','Medical Record','Insurance Correspondence','Client Communication'];
 const statuses = ['Pending Review','Approved','Corrected','Rejected','Escalated'];
@@ -7,8 +8,13 @@ export function normalizeDocument(text) {
   return text.replace(/\r\n?/g, '\n').trim();
 }
 
+// A custom filing label must not switch off bill checks or source comparisons.
+export function documentType(review) {
+  return categories.includes(review.category) ? review.category : review.detectedCategory || review.category;
+}
+
 export function missingFields(review) {
-  const expected = review.category === 'Medical Bill' ? ['Client','Provider','Treatment date','Amount'] : ['Client'];
+  const expected = documentType(review) === 'Medical Bill' ? ['Client','Provider','Treatment date','Amount'] : ['Client'];
   return expected.filter(label => !review.facts.some(fact => fact.label === label));
 }
 
@@ -19,17 +25,19 @@ export function findConflicts(review, fact, reviews) {
     if(['Client','Matter ID','Claim number'].includes(fact.label)) return true;
     const provider = review.facts.find(item=>item.label==='Provider')?.original;
     const otherProvider = other.facts.find(item=>item.label==='Provider')?.original;
-    return provider && otherProvider && provider.toLowerCase() === otherProvider.toLowerCase() && other.category === review.category;
+    return provider && otherProvider && provider.toLowerCase() === otherProvider.toLowerCase() && documentType(other) === documentType(review);
   });
   return related.flatMap(other => other.facts.filter(item => item.label === fact.label && isApproved(item) && item.value.toLowerCase() !== fact.value.toLowerCase()).map(item => ({...item,documentId:other.id})));
 }
 
 export function validateBackup(data) {
   if(!data || !Array.isArray(data.reviews)) throw new Error('Choose a Matter Review backup.');
+  validateCatalog(data.intakeCatalog);
   const ids = new Set();
   const string = value => typeof value === 'string';
   for(const review of data.reviews) {
-    if(!string(review.id) || ids.has(review.id) || !Object.hasOwn(matterNames,review.matter) || !string(review.text) || review.text.length > 1000000 || !categories.includes(review.category) || !Array.isArray(review.facts) || !Array.isArray(review.history)) throw new Error('The backup contains an invalid document.');
+    if (review?.filename != null && typeof review.filename !== 'string') throw new Error('The backup contains an invalid document name.');
+    if(!string(review.id) || ids.has(review.id) || !Object.hasOwn(matterNames,review.matter) || !string(review.text) || review.text.length > 1000000 || !validTitle('category',review.category) || (review.origin != null && review.origin !== '' && !validTitle('origin',review.origin)) || (review.detectedCategory !== undefined && !categories.includes(review.detectedCategory)) || (review.categoryOverride !== undefined && typeof review.categoryOverride !== 'boolean') || !Array.isArray(review.facts) || !Array.isArray(review.history)) throw new Error('The backup contains an invalid document.');
     ids.add(review.id);
     for(const fact of review.facts) {
       if(!['id','label','value','source','original'].every(field=>string(fact[field])) || !statuses.includes(fact.status) || !Number.isInteger(fact.offset) || fact.offset < 0 || review.text.slice(fact.offset,fact.offset+fact.source.length)!==fact.source) throw new Error('The backup contains an invalid source reference.');

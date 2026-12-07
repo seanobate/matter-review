@@ -8,22 +8,30 @@ Two therapy bills for the same case list different treatment dates. Do they desc
 
 ## Demo walkthrough
 
-To replay without changing existing reviews, choose **Start fresh in a new tab** under **Review list**. Practice reviews use tab storage and survive a reload. The demo opens on case **PI-1042** as **Demo Reviewer**. No login, API key or payment is required. The examples are fictional, and your decisions stay in this browser.
+To replay without changing existing reviews, choose **Start fresh in a new tab** above the bill list. Practice reviews use tab storage and survive a reload. The demo opens on case **PI-1042** as **Demo Reviewer**. No login, API key or payment is required. The examples are fictional, and your decisions stay in this browser.
 
 1. In **Document review** (**Review** on phones), select **Open therapy bill**. Check October 12 against the highlighted line. **Approve date & compare** approves that date and opens the follow-up bill. The other four fields on the first bill remain pending.
 2. The approved and suggested dates appear together, marked **7 days apart**. Use **Earlier source** and **Return to comparison** to inspect the first bill. Select **Flag for follow-up** to open a task for the second date.
 3. Add a note, then select **Mark completed**. The assignee and due date are optional. For a fictional outcome, try “I compared both dates. I can’t tell if there were two visits, so I left October 19 unapproved.”
 4. Select **View approved record**. Only October 12 belongs in the record at this point. Completing a task records the note and leaves October 19 unapproved. Reload and check **Saved**, **Follow-ups** and **Approved** to see what persisted.
 
+### Work with your own fictional bill
+
+Drop one UTF-8 TXT file (up to 1 MB) into the upload area or select **Choose file**. In **File and document details**, choose a sender and category, or use **Add new** to save a choice for reuse. Leave the category on **Suggest from text** for automatic classification. A duplicate opens its existing review. Changes to saved metadata appear in its history.
+
+In **Case bills**, search by name, provider, source date or amount. Filter by date status or sort by name or source date. **Calendar** places bills on their verified YYYY-MM-DD treatment dates. Select a marked day to open its bills. Unverified and differently formatted dates are listed separately. A correction never changes the original date on this calendar. Other document types remain available in **Saved documents**, which also supports search, filtering and sorting.
+
+Use the Back arrow to return to the previous screen in the current case. The return path stays in memory for this visit. Red asterisks mark required entries. An open follow-up can be saved without a resolution note, but a note is required to complete it.
+
 ### Try a blocked approval
 
-On the **Approved** screen for PI-1042, or under **Review list** in **Review**, select **Review ID mismatch**. The sample lists PI-9999 and omits the provider and treatment date. Select **Approve** for the amount. Approval is blocked. **Confirm selected case** opens a warning dialog. **Keep blocked** or Escape cancels. A deliberate override unlocks approval without approving a field. Leave the mismatch unconfirmed and check that the amount stays out of **Approved**.
+On the **Approved** screen for PI-1042, or above the bill list in **Review**, select **Review ID mismatch**. The sample lists PI-9999 and omits the provider and treatment date. Select **Approve** for the amount. Approval is blocked. **Confirm selected case** opens a warning dialog. **Keep blocked** or Escape cancels. A deliberate override unlocks approval without approving a field. Leave the mismatch unconfirmed and check that the amount stays out of **Approved**.
 
 ## Try Browser AI
 
 Select the case at the top left. The settings gear at the top right lets you change the reviewer name and extraction mode. **Browser AI · MiniLM** is the default. The first analysis downloads about 36 MB from the same site. MiniLM runs in a WebAssembly worker on your device. The public demo never sends the document to a server. Select **Rules** before opening a sample to skip the model download.
 
-To try unfamiliar headings, select **Paste text** on the home screen or **New document** in a review and paste the bill below. Confirm that the text is fictional and choose **Analyze document**. Editing the text clears that confirmation. MiniLM matches the heading by meaning and the parser copies the value to the right of the colon.
+To try unfamiliar headings, select **Paste text instead** on the home screen or **New document** in a review and paste the bill below. Confirm that the text is fictional and choose **Analyze document**. Editing the text clears that confirmation. MiniLM matches the heading by meaning and the parser copies the value to the right of the colon.
 
 ```text
 FICTIONAL BILL
@@ -68,7 +76,7 @@ To retry a review saved with the earlier Mac version, restart the updated local 
 ## Additional checks
 
 - Reanalyze a saved document in the same matter and mode. The existing review opens.
-- Under **Review list**, use **Choose file** to load [an incomplete bill with the correct ID](samples/fictional-missing-fields.txt). Confirm it is fictional and select **Analyze document**. Look for missing provider and date warnings.
+- In **Document review**, use **Choose file** to load [an incomplete bill with the correct ID](samples/fictional-missing-fields.txt). Confirm it is fictional and select **Analyze document**. Look for missing provider and date warnings.
 - In **Approved**, **Export backup** saves JSON. In **Saved**, **Restore an exported backup** adds missing reviews and preserves current decisions for reviews already saved.
 
 Use only [fictional TXT files](samples/) or invented text. **Remove this browser workspace** under **Approved** clears all cases stored by the app in this browser. Export a backup first if you want to keep your decisions.
@@ -100,6 +108,9 @@ flowchart LR
 ```sh
 node --test tests/*.test.mjs
 ```
+
+The optional browser check in [scripts/check-workspace.cjs](scripts/check-workspace.cjs) exercises the forms and calendar in isolated Chrome contexts at three widths. With the app running and Playwright plus Chromium installed in your test environment, run `node scripts/check-workspace.cjs`. Pass the public demo URL as the first argument to check the hosted build. Production has no Playwright dependency.
+
 
 The tests cover exact source locations, missing fields, duplicates, discrepancy filtering and backup validation. They run the bundled MiniLM model on unfamiliar headings and simulate Apple responses to test validation and the case ID rule. See the [validation record](docs/VALIDATION.md) for browser checks and observed limitations.
 

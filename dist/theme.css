@@ -207,3 +207,17 @@
   .settings[open] .settings-body {animation:sheet-in .16s ease-out}
 }
 @media print {.support,.sample-link,.context-bar {display:none}}
+
+/* Return within the current case. Long uploaded filenames can wrap. */
+#back-nav {margin:0 0 .78rem;min-width:0;}
+#back-nav button, #back-to-field {
+  display:inline-flex;align-items:center;gap:.4rem;max-width:100%;min-height:2.15rem;
+  background:transparent;color:var(--accent);border:0;border-radius:.38rem;
+  padding:.28rem .38rem;font-size:.85rem;text-align:left;line-height:1.35;
+}
+#back-nav button:hover,#back-to-field:hover {background:var(--blue-soft);}
+#back-nav button span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#more-samples {display:none;}
+.editor-line {justify-content:flex-end;}
+.required-mark,.queue-label .required-mark {color:#b42331;font-weight:700;}
+@media print {#back-nav,.required-mark {display:none;}}

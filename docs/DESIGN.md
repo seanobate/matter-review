@@ -52,7 +52,7 @@ On wide screens the highlighted document sits beside the suggested fields. On ph
 | [GOV.UK summary list](https://design-system.service.gov.uk/components/summary-list/) | Keep the label, value, written status, and actions for a field together. Each action has a field-specific accessible name. |
 | [USWDS file input](https://designsystem.digital.gov/components/file-input/) | Use a labeled native file chooser and put the accepted file type and size next to it. |
 
-After feedback from the project owner, Codex helped replace an illustrated welcome screen with a list of the sample bills. The list uses the same matter, engine and normalized-text lookup as reopening a document. It shows the source date separately from the review status and displays the corrected value if a reviewer changed it. The date status does not apply to other fields. Switching to PI-1086 hides both sample bills and the wrong-ID exercise.
+After feedback from the project owner, Codex helped replace an illustrated welcome screen with a list of the sample bills. The sample rows use the same matter, engine and normalized-text lookup as reopening a document. The same list also shows medical bills saved for the selected case. It shows the source date separately from the review status and displays the corrected value if a reviewer changed it. The date status does not apply to other fields. Switching to PI-1086 hides both sample bills and the wrong-ID exercise.
 
 The app bundles selected Bootstrap component styles, Bootstrap Icons and Public Sans. The new select, button and list styles use a CSS cascade layer so workspace styles take precedence. These assets work offline with the local server. [Asset sources and licenses](../dist/assets/SOURCES.md)
 
@@ -63,3 +63,10 @@ A visitor can run the same field review without an account, API credits, or an A
 The line parser copies the value and original quote. Document category, matter checks and discrepancy rules remain deterministic. Both model paths share `dist/model-validation.mjs` for unique quote, value and allowed-field checks. Review history and saved documents identify the extraction method. Running the same document in another mode creates a separate review. Nothing enters the approved record automatically.
 
 The worker fetches static model files only when requested and stays available for the next document in that tab. A failed load, cancellation, or timeout stops the run and offers an explicit Rules action. The original text stays available. Codex assisted with model integration, the rejection examples, and replaying the normal and failure cases. [Model sources and licenses](../dist/ai/SOURCES.md)
+
+
+## Bill dates and document intake
+
+Codex helped implement and test the month calendar, field date picker, reusable filing choices and in-app Back control. The month calendar reads the original treatment value only when the quoted passage and its offset still match the document. A valid ISO date is required for month placement. A reviewer correction, an intake timestamp or a task due date cannot move a bill to another day. Multiple dated entries can point to one document. The field picker writes only to the editable input until the reviewer explicitly acts.
+
+The sender and category catalog belongs to the local workspace. The stored filing choice and detected category are separate. A custom category on a detected medical bill preserves bill checks and calendar eligibility. Native selects retain keyboard and platform behavior, including a platform option menu on browsers without customizable selects. Back restores the view and the active case's in-memory draft. A case switch or reload clears the return path.

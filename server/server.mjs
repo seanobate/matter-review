@@ -19,6 +19,13 @@ const assets = new Map([
     return [`/${file}`, [file, 'image/webp']];
   }),
   ['/records.css', ['records.css', 'text/css']],
+  ['/library.mjs', ['library.mjs', 'text/javascript']],
+  ['/controls.css', ['controls.css', 'text/css']],
+  ['/controls.mjs', ['controls.mjs', 'text/javascript']],
+  ['/intake.css', ['intake.css', 'text/css']],
+  ['/intake.mjs', ['intake.mjs', 'text/javascript']],
+  ['/bills.css', ['bills.css', 'text/css']],
+  ['/bills.mjs', ['bills.mjs', 'text/javascript']],
   ['/theme.css', ['theme.css', 'text/css']],
   ['/feedback.css', ['feedback.css', 'text/css']],
   ['/tasks.css', ['tasks.css', 'text/css']],

@@ -9,10 +9,13 @@
   <link rel="icon" href="assets/matter-icon.svg?v=a041c03b08" type="image/svg+xml">
   <link rel="stylesheet" href="assets/bootstrap-components.css?v=8e9fdbfa68">
   <link rel="stylesheet" href="workspace.css?v=601f8ee0a3">
-  <link rel="stylesheet" href="records.css?v=804c3bcd95">
+  <link rel="stylesheet" href="records.css?v=ea7e68ec8a">
   <link rel="stylesheet" href="tasks.css?v=d6d4a6428f">
-  <link rel="stylesheet" href="theme.css?v=d337f6ebad">
+  <link rel="stylesheet" href="theme.css?v=6b92df77c1">
   <link rel="stylesheet" href="feedback.css?v=c05ea2268b">
+  <link rel="stylesheet" href="intake.css?v=fa7bbeb527">
+  <link rel="stylesheet" href="bills.css?v=74b279fa3c">
+  <link rel="stylesheet" href="controls.css?v=0895dbb740">
 </head>
 <body>
   <div id="boot" role="status">
@@ -50,7 +53,7 @@
         <details id="settings-toggle" class="settings">
           <summary aria-label="Reviewer and AI settings" title="Reviewer and AI settings"><span id="reviewer-initials" class="avatar" aria-hidden="true">DR</span><span id="reviewer-label">Demo Reviewer</span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg?v=e36787104f#gear"></use></svg></summary>
           <div class="settings-body"><h2>Review settings</h2>
-            <label for="reviewer">Reviewer name</label><input id="reviewer" value="Demo Reviewer" maxlength="100">
+            <label for="reviewer">Reviewer name<span class="required-mark" aria-hidden="true"> *</span></label><input id="reviewer" required value="Demo Reviewer" maxlength="100">
             <label for="engine">Read documents with</label>
               <select class="form-select" id="engine" aria-describedby="mode-description">
                 <option value="browser-ai">Browser AI · MiniLM</option>
@@ -61,6 +64,10 @@
       </div>
       <main class="main-content" id="workspace-main" tabindex="-1">
         <p id="practice-note" hidden>Practice tab · Changes stay here. <a href="./">Return to saved work</a></p>
+        <nav id="back-nav" aria-label="Return navigation" hidden>
+          <button id="workspace-back" type="button"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg?v=e36787104f#arrow-left"></use></svg><span>Back</span></button>
+          <button id="back-to-review" type="button" hidden><svg class="icon" aria-hidden="true"><use href="assets/icons.svg?v=e36787104f#arrow-left"></use></svg>Return to comparison</button>
+        </nav>
         <p id="print-matter"></p>
         <div id="message" role="status" aria-live="polite"></div>
         <span id="feedback-live" class="sr-only" role="status" aria-atomic="true"></span>
@@ -92,43 +99,46 @@
                 <p>Check suggested details against the source before approval.</p>
               </div>
               <div class="imports">
-                <div class="actions">
-                  <button id="upload-home" aria-describedby="file-note"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg?v=e36787104f#upload"></use></svg>Choose file</button>
-                  <button id="start-document"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg?v=e36787104f#pencil-square"></use></svg>Paste text</button>
+                <div class="file-drop home-drop" id="drop-home">
+                  <svg class="icon drop-icon" aria-hidden="true"><use href="assets/icons.svg?v=e36787104f#upload"></use></svg>
+                  <div class="drop-copy"><strong>Drop a text file here</strong><p id="file-note">Fictional documents only · TXT up to 1 MB</p></div>
+                  <button type="button" id="upload-home" aria-describedby="file-note">Choose file</button>
                 </div>
-                <p id="file-note">Fictional text only · TXT up to 1 MB</p>
+                <button type="button" id="start-document" class="paste-link"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg?v=e36787104f#pencil-square"></use></svg>Paste text instead</button>
+                <p id="home-file-error" class="intake-error" role="alert" hidden></p>
               </div>
             </header>
-            <section id="sample-matter-note" hidden>
-              <h2>No sample bills for this case</h2>
-              <p>Use fictional text or switch to Jordan Ellis to review the sample bills.</p>
-              <button id="go-samples">Switch to PI-1042</button>
-            </section>
             <div id="sample-list">
-              <section class="bill-list" aria-labelledby="list-heading">
-                <header>
-                  <div><h2 id="list-heading">Harbor Physical Therapy</h2>
-                    <p id="sample-guide">Sample bills · Visit dates 7 days apart · <span id="bill-engine"></span></p>
+              <section id="bill-browser" class="bill-list" aria-labelledby="list-heading">
+                <header class="bill-head">
+                  <div><h2 id="list-heading">Case bills</h2><p>Source treatment dates <span aria-hidden="true">·</span> <span id="bill-engine"></span></p></div>
+                  <div class="bill-switch" role="group" aria-label="Bill view">
+                    <button id="bill-list-toggle" type="button" aria-pressed="true">List</button>
+                    <button id="bill-calendar-toggle" type="button" aria-pressed="false">Calendar</button>
                   </div>
-                  <a id="replay" href="?practice" target="_blank" rel="noopener" hidden>Start fresh in a new tab <svg class="icon" aria-hidden="true"><use href="assets/icons.svg?v=e36787104f#box-arrow-up-right"></use></svg></a>
                 </header>
-                <div class="bill-columns" aria-hidden="true"><span>Document</span><span>Date on bill</span><span>Date status</span></div>
-                <ul class="bill-rows" role="list">
-                  <li>
-                    <div class="file-cell"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg?v=e36787104f#file-earmark-text"></use></svg><div><h3>Therapy bill</h3><span>$325.00</span></div></div>
-                    <div class="date-cell"><span class="sr-only">Date on bill </span><time datetime="2026-10-12">Oct 12, 2026</time></div>
-                    <div class="status-cell"><span class="sr-only">Date status </span><span id="therapy-status">Not reviewed</span></div>
-                    <button id="sample" class="btn featured">Open therapy bill<svg class="icon" aria-hidden="true"><use href="assets/icons.svg?v=e36787104f#arrow-right"></use></svg></button>
-                  </li>
-                  <li>
-                    <div class="file-cell"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg?v=e36787104f#file-earmark-text"></use></svg><div><h3>Follow-up bill</h3><span>$425.00</span></div></div>
-                    <div class="date-cell"><span class="sr-only">Date on bill </span><time datetime="2026-10-19">Oct 19, 2026</time></div>
-                    <div class="status-cell"><span class="sr-only">Date status </span><span id="followup-status">Not reviewed</span></div>
-                    <span class="waiting" id="compare-hint">Approve the first date to compare</span>
-                    <button id="conflict" class="btn" hidden>Open follow-up bill<svg class="icon" aria-hidden="true"><use href="assets/icons.svg?v=e36787104f#arrow-right"></use></svg></button>
-                  </li>
-                </ul>
+                <div class="bill-toolbar">
+                  <label for="bill-query" class="bill-search"><span>Search bills</span><input type="search" id="bill-query" placeholder="Name, provider, date or amount"></label>
+                  <label for="bill-status-filter"><span>Date status</span><select id="bill-status-filter" class="form-select"><option value="">All statuses</option><option>Not reviewed</option><option value="Pending Review">Pending</option><option>Approved</option><option>Corrected</option><option value="Escalated">Flagged</option><option>Rejected</option><option value="Missing">No date suggestion</option></select></label>
+                  <label id="bill-order-label" for="bill-sort"><span>Sort by</span><select id="bill-sort" class="form-select"><option value="old">Oldest first</option><option value="new">Newest first</option><option value="name">Document name</option></select></label>
+                </div>
+                <div class="bill-summary"><span id="bill-count" role="status"></span><button type="button" class="bill-text-link" id="bill-reset" hidden>Reset filters</button>
+                  <a id="replay" href="?practice" target="_blank" rel="noopener" hidden>Start fresh in a new tab <svg class="icon" aria-hidden="true"><use href="assets/icons.svg?v=e36787104f#box-arrow-up-right"></use></svg></a></div>
+                <div id="bill-table">
+                  <div class="bill-columns" aria-hidden="true"><span>Document</span><span>Source date</span><span>Date status</span></div>
+                  <ul class="bill-rows" id="bill-rows" role="list"></ul>
+                </div>
+                <div id="bill-calendar" hidden>
+                  <div class="bill-month"><div class="bill-month-head"><button type="button" id="bill-prev" aria-label="Previous month">‹</button><h3 id="bill-month-title" aria-live="polite"></h3><button type="button" id="bill-next" aria-label="Next month">›</button></div>
+                    <table class="bill-grid" aria-labelledby="bill-month-title"><thead><tr><th scope="col">Su</th><th scope="col">Mo</th><th scope="col">Tu</th><th scope="col">We</th><th scope="col">Th</th><th scope="col">Fr</th><th scope="col">Sa</th></tr></thead><tbody id="bill-days"></tbody></table>
+                    <p class="bill-help">Select a marked day to see its bills. Correcting a date does not move its source.</p>
+                  </div>
+                  <div id="bill-agenda"></div>
+                </div>
+                <p id="bill-empty" class="bill-empty" hidden></p>
+                <p id="compare-hint" class="bill-footnote">To compare the examples, open the therapy bill and approve its date if it matches the source.</p>
               </section>
+              <div id="sample-matter-note" hidden><span>Example bills belong to Jordan Ellis.</span><button id="go-samples" class="bill-text-link">Switch to PI-1042</button></div>
               <section class="id-check" aria-labelledby="exception-title">
                 <svg class="icon" aria-hidden="true"><use href="assets/icons.svg?v=e36787104f#shield-exclamation"></use></svg>
                 <div><h2 id="exception-title">Case ID mismatch</h2><p>Another sample bill lists PI-9999 instead of PI-1042.</p></div>
@@ -138,23 +148,39 @@
             <div class="privacy-note"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg?v=e36787104f#shield-check"></use></svg><span>Reviews stay in this browser. <span id="mode-description"></span></span></div>
           </div>
           <div id="review-editor" hidden>
-            <div class="editor-line"><button id="back-to-review" class="primary" hidden>Return to comparison</button><button class="text-button" id="more-samples"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg?v=e36787104f#arrow-left"></use></svg>Review list</button><span id="source-mode"></span></div>
+            <div class="editor-line"><button class="text-button" id="more-samples"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg?v=e36787104f#arrow-left"></use></svg>Review list</button><span id="source-mode"></span></div>
             <div class="editor-grid">
               <section class="panel source-panel" aria-labelledby="document-heading">
                 <header class="panel-heading"><h2 id="document-heading"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg?v=e36787104f#file-earmark-text"></use></svg>Original text</h2><button id="edit-source" class="quiet">Edit text</button></header>
                 <div class="document-mat"><div class="paper"><div class="paper-type" id="source-category"></div><h3 id="document-title">New document</h3>
                   <div id="source-reader" tabindex="-1" aria-label="Original document text" hidden></div>
-                  <label for="document" class="sr-only">Original document text</label><textarea id="document" spellcheck="false" placeholder="Paste fictional document text here…"></textarea>
+                  <label id="source-entry-label" for="document">Document text <span class="intake-required" aria-hidden="true">*</span></label><textarea id="document" required spellcheck="false" placeholder="Paste fictional document text here…"></textarea>
                 </div></div>
                 <div class="source-settings">
                   <button class="quiet" id="back-to-field" hidden>Back to field</button>
 
-                  <details id="intake-details"><summary>File and category</summary><label for="file">Upload a text document</label><input type="file" id="file" accept=".txt,text/plain" aria-describedby="file-help"><p class="muted" id="file-help">Fictional TXT files up to 1 MB.</p>
-                    <label for="filename">Document name</label><input id="filename" maxlength="160" placeholder="Pasted document"><label for="origin">Received from</label><input id="origin" maxlength="200" placeholder="Fictional provider">
-                    <label for="category">Document category</label><select class="form-select" id="category"><option>Other</option><option>Medical Bill</option><option>Medical Record</option><option>Insurance Correspondence</option><option>Client Communication</option></select>
+                  <details id="intake-details"><summary>File and document details</summary>
+                    <div class="file-drop source-drop" id="drop-source">
+                      <svg class="icon drop-icon" aria-hidden="true"><use href="assets/icons.svg?v=e36787104f#upload"></use></svg>
+                      <div class="drop-copy"><strong>Drop a text file here</strong><p id="file-help">Fictional documents only · TXT up to 1 MB</p></div>
+                      <button type="button" id="upload-source" aria-describedby="file-help">Choose file</button>
+                    </div>
+                    <input type="file" id="file" accept=".txt,text/plain" aria-label="Choose a fictional text document" hidden>
+                    <p id="source-file-error" class="intake-error" role="alert" hidden></p>
+                    <label for="filename">Document name</label><input id="filename" maxlength="160" placeholder="Pasted document">
+                    <div class="meta-choice" data-choice="origin">
+                      <div class="choice-head"><label for="origin">Received from</label><button type="button" class="meta-link" data-choice-add aria-label="Add sender">Add new</button><button type="button" class="meta-link" data-choice-rename aria-label="Rename selected sender" hidden>Rename</button></div>
+                      <select class="form-select" id="origin"><option value="">Choose a sender (optional)</option></select>
+                      <div class="choice-editor" hidden><label for="origin-entry">New sender <span class="intake-required" aria-hidden="true">*</span></label><input type="text" id="origin-entry" maxlength="200" autocomplete="off" aria-describedby="origin-error"><div class="choice-actions"><button type="button" data-choice-save>Save option</button><button type="button" class="meta-link" data-choice-cancel>Cancel</button></div><p id="origin-error" class="intake-error" role="alert" hidden></p></div>
+                    </div>
+                    <div class="meta-choice" data-choice="category">
+                      <div class="choice-head"><label for="category">Document category</label><button type="button" class="meta-link" data-choice-add aria-label="Add category">Add new</button><button type="button" class="meta-link" data-choice-rename aria-label="Rename selected category" hidden>Rename</button></div>
+                      <select class="form-select" id="category"><option value="">Suggest from text</option></select>
+                      <div class="choice-editor" hidden><label for="category-entry">New category <span class="intake-required" aria-hidden="true">*</span></label><input type="text" id="category-entry" maxlength="80" autocomplete="off" aria-describedby="category-error"><div class="choice-actions"><button type="button" data-choice-save>Save option</button><button type="button" class="meta-link" data-choice-cancel>Cancel</button></div><p id="category-error" class="intake-error" role="alert" hidden></p></div>
+                    </div>
                     <p id="metadata" class="muted"></p>
                   </details>
-                  <div id="mode-options"><p id="format-help" class="muted" hidden>Write one field per line, such as “Provider: Harbor Physical Therapy”. Browser AI accepts 4,000 characters and up to 40 fields.</p><label id="ai-consent" hidden><input id="fictional" type="checkbox"> I confirm this document is fictional.</label></div>
+                  <div id="mode-options"><p id="format-help" class="muted" hidden>Write one field per line, such as “Provider: Harbor Physical Therapy”. Browser AI accepts 4,000 characters and up to 40 fields.</p><label id="ai-consent" hidden><input id="fictional" type="checkbox"> I confirm this document is fictional. <span class="intake-required" aria-hidden="true">*</span></label></div>
                   <div class="actions"><button class="primary" id="analyze">Analyze document</button></div>
                 </div>
               </section>
@@ -170,10 +196,14 @@
         <section class="view" id="saved" aria-labelledby="saved-heading" hidden>
           <header class="page-header"><div><h1 id="saved-heading">Saved documents</h1></div></header>
           <div class="panel secondary-view">
+            <div id="library-tools">
             <div class="search-box" id="document-search">
               <label class="sr-only" for="search">Search documents</label>
               <svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg?v=e36787104f#search"></use></svg>
-              <input id="search" type="search" placeholder="Search by name, type or text">
+              <input id="search" type="search" placeholder="Search documents or senders">
+            </div>
+            <div class="library-select"><label for="saved-filter">Filter</label><select id="saved-filter"><option value="">All documents</option><option value="pending">Pending details</option><option value="flagged">Flagged details</option><option value="complete">No details pending</option></select></div>
+            <div class="library-select"><label for="saved-sort">Sort</label><select id="saved-sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name">Name A–Z</option></select></div>
             </div>
             <div id="library"></div>
           </div>
@@ -208,8 +238,8 @@
             <details class="record-admin">
               <summary>Remove this browser workspace</summary>
               <p>This clears reviews for every case in this browser. Export a backup first to keep a copy.</p>
-              <label for="remove-confirm">Type REMOVE to confirm</label>
-              <input id="remove-confirm" autocomplete="off">
+              <label for="remove-confirm">Type REMOVE to confirm<span class="required-mark" aria-hidden="true"> *</span></label>
+              <input id="remove-confirm" required autocomplete="off">
               <button id="remove">Remove saved workspace</button>
             </details>
           </div>
@@ -232,6 +262,6 @@
       </div>
     </form>
   </dialog>
-  <script type="module" src="app.js?v=790d117f57" onerror="offerReload('The workspace could not load. Check your connection.')"></script>
+  <script type="module" src="app.js?v=f04b56b00c" onerror="offerReload('The workspace could not load. Check your connection.')"></script>
 </body>
 </html>
